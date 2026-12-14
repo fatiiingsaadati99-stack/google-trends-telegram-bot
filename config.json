@@ -1,0 +1,50 @@
+{
+  "countries": [
+    {
+      "geo": "IR",
+      "name_fa": "ایران"
+    },
+    {
+      "geo": "US",
+      "name_fa": "آمریکا"
+    },
+    {
+      "geo": "GB",
+      "name_fa": "بریتانیا"
+    },
+    {
+      "geo": "DE",
+      "name_fa": "آلمان"
+    },
+    {
+      "geo": "IN",
+      "name_fa": "هند"
+    },
+    {
+      "geo": "JP",
+      "name_fa": "ژاپن"
+    },
+    {
+      "geo": "BR",
+      "name_fa": "برزیل"
+    },
+    {
+      "geo": "CA",
+      "name_fa": "کانادا"
+    },
+    {
+      "geo": "AU",
+      "name_fa": "استرالیا"
+    },
+    {
+      "geo": "FR",
+      "name_fa": "فرانسه"
+    },
+    {
+      "geo": "TR",
+      "name_fa": "ترکیه"
+    }
+  ],
+  "max_posts_per_run": 10,
+  "deduplication_days": 30
+}
