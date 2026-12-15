@@ -152,5 +152,11 @@
     "country": "آمریکا",
     "published_at": "2026-12-14T17:05:25.074488+00:00",
     "title": "mtg news"
+  },
+  "fc133451f4024937f53f30da2a27ea02fd7ec1c882979d37835898fb0ac48fec": {
+    "country": "آمریکا",
+    "published_at": "2026-12-15T10:34:29.869752+00:00",
+    "title": "browns standings",
+    "type": "news"
   }
 }
