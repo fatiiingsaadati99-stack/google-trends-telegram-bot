@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import quote_plus
+from urllib.parse import urlparse
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -22,28 +22,41 @@ STATE_PATH = ROOT / "data" / "published.json"
 QUEUE_PATH = ROOT / "data" / "pending.json"
 TRENDS_URL = "https://trends.google.com/trending/rss"
 NEWS_RSS = "https://news.google.com/rss/search"
-WIKI_API = "https://fa.wikipedia.org/w/api.php"
-SESSION = requests.Session()
-retry = Retry(total=3, connect=3, read=2, backoff_factor=1,
-              status_forcelist=(429, 500, 502, 503, 504),
-              allowed_methods=frozenset(["GET", "POST"]))
-SESSION.mount("https://", HTTPAdapter(max_retries=retry))
-SESSION.headers.update({"User-Agent": "TrendPulseFarsi/3.0 (news aggregation bot)"})
+CHANNEL_TAG = "@TrendPulseFarsi"
 
-# Educational concepts can be explained from an encyclopedia only when no fresh news exists.
-EDUCATIONAL_TERMS = (
-    "پدافند", "هوش مصنوعی", "ماهواره", "بلاکچین", "بیت کوین چیست", "تورم چیست",
-    "انرژی هسته ای", "انرژی هسته‌ای", "هوش مصنوعی چیست", "اینترنت ماهواره ای",
-    "اینترنت ماهواره‌ای", "نانو فناوری", "سلول بنیادی", "کسوف", "خسوف",
-    "زلزله چیست", "اقلیم", "تغییرات آب و هوایی", "واکسن", "رباتیک"
+SESSION = requests.Session()
+retry = Retry(
+    total=3,
+    connect=3,
+    read=2,
+    backoff_factor=1,
+    status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=frozenset(["GET", "POST"]),
+)
+SESSION.mount("https://", HTTPAdapter(max_retries=retry))
+SESSION.headers.update({"User-Agent": "TrendPulseFarsi/4.0 (news aggregation bot)"})
+
+# These terms add priority when they occur in a fresh news story.
+IMPORTANT_TERMS = (
+    "جنگ", "حمله", "موشک", "انفجار", "آتش سوزی", "زلزله", "سیل", "طوفان",
+    "کشته", "مجروح", "فوری", "بحران", "تحریم", "توافق", "مذاکرات", "انتخابات",
+    "استعفا", "برکناری", "تصویب", "مصوبه", "افزایش قیمت", "کاهش قیمت", "بانک مرکزی",
+    "نفت", "بنزین", "تورم", "اعتراض", "اعتصاب", "فینال", "قهرمانی", "رکورد",
+    "صعود", "سقوط", "زلزله", "حادثه", "ترور", "بازداشت", "فناوری", "کشف علمی",
+    "earthquake", "war", "attack", "explosion", "crash", "election", "president",
+    "sanctions", "ceasefire", "deal", "breaking", "championship", "record",
 )
 
 
 def load_json(path, default):
     if not path.exists():
         return default
-    with path.open("r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        print(f"WARNING: could not read {path}; using default")
+        return default
 
 
 def save_state(state, path=STATE_PATH):
@@ -73,7 +86,7 @@ def child_text(element, wanted):
 
 
 def normalize(value):
-    value = (value or "").casefold()
+    value = (value or "").casefold().replace("ي", "ی").replace("ك", "ک")
     value = re.sub(r"[\u200c\s]+", " ", value)
     return re.sub(r"[^\w\u0600-\u06ff ]", "", value).strip()
 
@@ -86,8 +99,11 @@ def translate(text):
     if not text:
         return ""
     try:
-        r = SESSION.get("https://translate.googleapis.com/translate_a/single",
-                        params={"client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": text[:4000]}, timeout=18)
+        r = SESSION.get(
+            "https://translate.googleapis.com/translate_a/single",
+            params={"client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": text[:4000]},
+            timeout=18,
+        )
         r.raise_for_status()
         data = r.json()
         return "".join(part[0] for part in data[0] if part and part[0]).strip()
@@ -96,15 +112,41 @@ def translate(text):
         return ""
 
 
+def parse_traffic(value):
+    raw = clean_text(value).lower().replace(",", "").replace("+", "")
+    match = re.search(r"(\d+(?:\.\d+)?)\s*([km]?)", raw)
+    if not match:
+        return 0
+    number = float(match.group(1))
+    suffix = match.group(2)
+    if suffix == "k":
+        number *= 1000
+    elif suffix == "m":
+        number *= 1000000
+    return int(number)
+
+
 def fetch_trends(geo, country_name):
     r = SESSION.get(TRENDS_URL, params={"geo": geo}, timeout=25)
     r.raise_for_status()
     root = ET.fromstring(r.content)
     result = []
-    for item in root.findall(".//item"):
+    for rank, item in enumerate(root.findall(".//item"), start=1):
         title = clean_text(child_text(item, "title"))
-        if title:
-            result.append({"title": title, "geo": geo, "country": country_name})
+        if not title:
+            continue
+        traffic = 0
+        for node in item.iter():
+            if node.tag.rsplit("}", 1)[-1].lower() in ("approx_traffic", "traffic"):
+                traffic = parse_traffic(node.text or "")
+                break
+        result.append({
+            "title": title,
+            "geo": geo,
+            "country": country_name,
+            "rank": rank,
+            "traffic": traffic,
+        })
     return result
 
 
@@ -119,7 +161,6 @@ def parse_date(raw):
 
 
 def image_from_item(item):
-    # Google News sometimes embeds a thumbnail in description or media:content.
     for node in item.iter():
         tag = node.tag.rsplit("}", 1)[-1]
         if tag in ("thumbnail", "content", "enclosure"):
@@ -134,17 +175,16 @@ def image_from_item(item):
 
 
 def article_page_image(url):
-    """Try the publisher page's Open Graph image when the RSS item has no thumbnail."""
     if not url or not url.startswith("http"):
         return None
     try:
-        r = SESSION.get(url, timeout=18, allow_redirects=True)
+        r = SESSION.get(url, timeout=15, allow_redirects=True)
         r.raise_for_status()
         head = r.text[:250000]
         patterns = [
             r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)',
             r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
-            r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)'
+            r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)',
         ]
         for pattern in patterns:
             match = re.search(pattern, head, re.I)
@@ -155,135 +195,171 @@ def article_page_image(url):
     return None
 
 
-def news_search(query, geo, days=10):
+def publisher_name(title):
+    # Google News commonly appends the publisher after a dash.
+    parts = re.split(r"\s[-–|]\s", title)
+    return clean_text(parts[-1]) if len(parts) > 1 else ""
+
+
+def news_search(query, geo, hours=48):
     found = []
-    # Exact matching first; broader matching only if the exact query has no results.
-    for search_term in (f'"{query}" when:{days}d', f'{query} when:{days}d'):
+    days = max(1, (hours + 23) // 24)
+    search_terms = (f'"{query}" when:{days}d', f'{query} when:{days}d')
+    for search_term in search_terms:
         params = {"q": search_term, "hl": "fa", "gl": geo, "ceid": f"{geo}:fa"}
         r = SESSION.get(NEWS_RSS, params=params, timeout=25)
         r.raise_for_status()
         root = ET.fromstring(r.content)
         for item in root.findall(".//item"):
-            title_raw = clean_text(child_text(item, "title"))
-            desc_raw = clean_text(child_text(item, "description"))
-            pub = parse_date(child_text(item, "pubDate"))
-            if pub and datetime.now(timezone.utc) - pub > timedelta(days=days):
+            raw_title = clean_text(child_text(item, "title"))
+            description = clean_text(child_text(item, "description"))
+            published = parse_date(child_text(item, "pubDate"))
+            if published and datetime.now(timezone.utc) - published > timedelta(hours=hours):
                 continue
-            title = re.sub(r"\s[-–|]\s[^-–|]{2,70}$", "", title_raw).strip()
-            if title:
-                found.append({"title": title, "description": desc_raw, "date": pub,
-                              "image": image_from_item(item), "url": child_text(item, "link")})
+            if not raw_title:
+                continue
+            publisher = publisher_name(raw_title)
+            headline = re.sub(r"\s[-–|]\s[^-–|]{2,90}$", "", raw_title).strip()
+            found.append({
+                "title": headline,
+                "description": description,
+                "date": published,
+                "publisher": publisher,
+                "image": image_from_item(item),
+                "url": child_text(item, "link"),
+            })
         if found:
             break
+
     found.sort(key=lambda x: x["date"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
     unique, seen = [], set()
-    for item in found:
-        k = normalize(item["title"])
+    for article in found:
+        k = normalize(article["title"])
         if k and k not in seen:
             seen.add(k)
-            unique.append(item)
-    for item in unique[:3]:
-        if not item.get("image") and item.get("url"):
-            item["image"] = article_page_image(item["url"])
+            unique.append(article)
+    for article in unique[:3]:
+        if not article.get("image") and article.get("url"):
+            article["image"] = article_page_image(article["url"])
         if any(x.get("image") for x in unique[:3]):
             break
-    return unique[:5]
+    return unique[:8]
 
 
-def is_educational(title):
-    t = normalize(title)
-    return any(normalize(term) in t for term in EDUCATIONAL_TERMS) or bool(
-        re.search(r"(چیست|چطور کار می کند|چگونه کار می کند|تعریف|what is|how does)", t)
-    )
+def trend_popularity_score(trend):
+    traffic = int(trend.get("traffic", 0) or 0)
+    rank = int(trend.get("rank", 99) or 99)
+    score = max(0, 12 - min(rank, 12))
+    if traffic >= 1_000_000:
+        score += 12
+    elif traffic >= 500_000:
+        score += 10
+    elif traffic >= 100_000:
+        score += 8
+    elif traffic >= 50_000:
+        score += 6
+    elif traffic >= 20_000:
+        score += 4
+    elif traffic:
+        score += 2
+    return score
 
 
-def wikipedia_explainer(title):
-    try:
-        r = SESSION.get(WIKI_API, params={
-            "action": "query", "generator": "search", "gsrsearch": title,
-            "gsrlimit": 3, "prop": "extracts|pageimages", "exintro": 1,
-            "explaintext": 1, "exchars": 1600, "pithumbsize": 900, "format": "json"
-        }, timeout=20)
-        r.raise_for_status()
-        pages = r.json().get("query", {}).get("pages", {})
-        if not pages:
-            return None
-        # Require a close title match; don't accidentally use a person's biography.
-        target = normalize(title)
-        ranked = sorted(pages.values(), key=lambda p: len(set(target.split()) & set(normalize(p.get("title", "")).split())), reverse=True)
-        page = ranked[0]
-        page_title = normalize(page.get("title", ""))
-        overlap = set(target.split()) & set(page_title.split())
-        if not overlap or len(page.get("extract", "")) < 100:
-            return None
-        summary = re.sub(r"\s+", " ", page.get("extract", "")).strip()
-        # Avoid biographical extracts: these are not useful for a bare trending name.
-        if re.search(r"(سیاستمدار|بازیکن فوتبال|خواننده|بازیگر|زادروز|متولد|زندگی‌نامه)", summary[:350]):
-            return None
-        return {"summary": summary, "image": page.get("thumbnail", {}).get("source")}
-    except Exception as exc:
-        print(f"WARNING: encyclopedia lookup failed: {exc}")
-        return None
+def article_importance_score(articles):
+    publishers = {normalize(a.get("publisher", "")) for a in articles if a.get("publisher")}
+    publishers.discard("")
+    text = " ".join((a.get("title", "") + " " + a.get("description", "")) for a in articles[:5]).lower()
+    term_hits = sum(1 for term in IMPORTANT_TERMS if term.lower() in text)
+    fresh = sum(1 for a in articles if a.get("date") and datetime.now(timezone.utc) - a["date"] <= timedelta(hours=24))
+    return len(publishers), term_hits, fresh
 
 
-def shorten(text, limit=280):
+def is_worth_publishing(trend, articles, cross_country_count):
+    """Strict gate: popularity alone is not enough; require corroborated fresh news."""
+    publishers, term_hits, fresh = article_importance_score(articles)
+    traffic = int(trend.get("traffic", 0) or 0)
+    trend_score = trend_popularity_score(trend)
+
+    # Normal rule: at least two distinct publishers and two recent articles.
+    corroborated = len(articles) >= 2 and publishers >= 2 and fresh >= 1
+    # Exceptional rule: very high trend volume plus one fresh report and a major-news signal.
+    exceptional = traffic >= 100_000 and len(articles) >= 1 and fresh >= 1 and term_hits >= 1
+    # Cross-country popularity strengthens a story but never replaces news verification.
+    popular_across_regions = cross_country_count >= 2 and len(articles) >= 2 and publishers >= 2
+    accepted = corroborated or exceptional or popular_across_regions
+    score = trend_score + min(publishers, 5) * 4 + min(fresh, 5) * 2 + min(term_hits, 5) * 3 + cross_country_count * 3
+    return accepted, score, {
+        "publishers": publishers,
+        "fresh_articles": fresh,
+        "important_signals": term_hits,
+        "cross_country_count": cross_country_count,
+    }
+
+
+def shorten(text, limit=320):
     text = clean_text(text)
     if len(text) <= limit:
         return text
     cut = text[:limit].rsplit(" ", 1)[0]
-    return cut.rstrip("،؛: ") + "…"
+    return cut.rstrip("،؛:,. ") + "…"
 
 
 def make_news_caption(trend_title, articles):
-    title = html.escape(trend_title)
-    lines = [f"<b>{title}</b>"]
-    first = articles[0]
-    desc = translate(first["description"]) if first.get("description") else ""
-    headline = translate(first["title"]) or first["title"]
-    if desc and normalize(desc) != normalize(headline):
-        lines.append("▪️ <b>چه اتفاقی افتاده؟</b> " + html.escape(shorten(headline + "؛ " + desc, 430)))
-    else:
-        lines.append("▪️ <b>آخرین تحول:</b> " + html.escape(shorten(headline, 300)))
-    if len(articles) > 1:
-        second = translate(articles[1]["title"]) or articles[1]["title"]
-        second_desc = translate(articles[1]["description"]) if articles[1].get("description") else ""
-        detail = second + ("؛ " + second_desc if second_desc and normalize(second_desc) != normalize(second) else "")
-        lines.append("▪️ <b>جزئیات تکمیلی:</b> " + html.escape(shorten(detail, 360)))
-    return fit_caption("\n\n".join(lines))
-
-
-def make_education_caption(title, info):
-    summary = info.get("summary", "")
-    # Build short, readable bullets from source text, not invented claims.
-    sentences = re.split(r"(?<=[.!؟])\s+", summary)
-    useful = [s.strip() for s in sentences if len(s.strip()) > 35][:3]
-    translated = translate(" ".join(useful)) or ""
-    if not translated:
+    if not articles:
         return None
-    parts = [f"<b>{html.escape(title)}</b>", "▪️ <b>تعریف:</b> " + html.escape(shorten(translated, 620))]
-    return fit_caption("\n\n".join(parts))
+    first = articles[0]
+    translated_headline = translate(first["title"]) or first["title"]
+    translated_desc = translate(first.get("description", "")) if first.get("description") else ""
+    if not translated_headline:
+        return None
 
+    # Keep a clean editorial hierarchy and safe HTML escaping for Telegram.
+    lines = [f"<b>🔴 {html.escape(shorten(translated_headline, 180))}</b>"]
+    lead = translated_desc if translated_desc and normalize(translated_desc) != normalize(translated_headline) else translated_headline
+    lines.append("<b>چه اتفاقی افتاده؟</b>\n" + html.escape(shorten(lead, 420)))
 
-def fit_caption(caption):
-    if len(caption) <= 1000:
-        return caption
-    return caption[:997].rsplit(" ", 1)[0] + "…"
+    extra = []
+    for article in articles[1:3]:
+        translated = translate(article["title"]) or article["title"]
+        if translated and normalize(translated) != normalize(translated_headline):
+            extra.append("▪️ " + html.escape(shorten(translated, 180)))
+    if extra:
+        lines.append("<b>آخرین جزئیات</b>\n" + "\n".join(extra))
+
+    lines.append("<b>نبض ترند | @TrendPulseFarsi</b>")
+    caption = "\n\n".join(lines)
+    # Telegram photo captions are limited to 1024 characters.
+    if len(caption) > 1000:
+        # Drop secondary headlines first; never cut through an HTML tag/entity.
+        caption = "\n\n".join([lines[0], lines[1], lines[-1]])
+    if len(caption) > 1024:
+        lead = html.escape(shorten(lead, 220))
+        caption = "\n\n".join([
+            lines[0],
+            "<b>چه اتفاقی افتاده؟</b>\n" + lead,
+            lines[-1],
+        ])
+    return caption
 
 
 def send_to_telegram(token, chat_id, caption, image_url=None):
     if image_url:
         try:
-            r = SESSION.post(f"https://api.telegram.org/bot{token}/sendPhoto",
-                             data={"chat_id": chat_id, "photo": image_url,
-                                   "caption": caption, "parse_mode": "HTML"}, timeout=40)
+            r = SESSION.post(
+                f"https://api.telegram.org/bot{token}/sendPhoto",
+                data={"chat_id": chat_id, "photo": image_url, "caption": caption, "parse_mode": "HTML"},
+                timeout=40,
+            )
             if r.ok and r.json().get("ok"):
                 return
-            print("WARNING: photo delivery failed; trying text post")
+            print(f"WARNING: photo delivery failed: {r.text[:300]}; trying text post")
         except Exception as exc:
             print(f"WARNING: photo delivery error: {exc}; trying text post")
-    r = SESSION.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                     json={"chat_id": chat_id, "text": caption, "parse_mode": "HTML",
-                           "disable_web_page_preview": True}, timeout=40)
+    r = SESSION.post(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        json={"chat_id": chat_id, "text": caption, "parse_mode": "HTML", "disable_web_page_preview": True},
+        timeout=40,
+    )
     r.raise_for_status()
     payload = r.json()
     if not payload.get("ok"):
@@ -305,6 +381,38 @@ def prune_state(state, now, days):
     return cleaned
 
 
+def collect_candidates(countries, state, queue, now):
+    queued_keys = {item.get("key") for item in queue if isinstance(item, dict)}
+    grouped = {}
+    feed_errors = []
+    successful = 0
+    for country in countries:
+        try:
+            trends = fetch_trends(country["geo"], country["name_fa"])
+            successful += 1
+            for trend in trends:
+                key = key_for(trend["title"])
+                if key in state or key in queued_keys:
+                    continue
+                if key not in grouped:
+                    grouped[key] = {"key": key, "trend": trend, "countries": set(), "popularity": 0}
+                grouped[key]["countries"].add(country["geo"])
+                grouped[key]["popularity"] = max(grouped[key]["popularity"], trend_popularity_score(trend))
+        except Exception as exc:
+            feed_errors.append(f"{country.get('geo')}: {exc}")
+            print(f"WARNING: trend feed failed for {country.get('geo')}: {exc}")
+
+    candidates = []
+    for item in grouped.values():
+        item["trend"]["cross_country_count"] = len(item["countries"])
+        item["trend"]["popularity"] = item["popularity"] + max(0, len(item["countries"]) - 1) * 5
+        candidates.append(item)
+    candidates.sort(key=lambda x: x["trend"]["popularity"], reverse=True)
+    for item in candidates:
+        queue.append({"key": item["key"], "trend": item["trend"], "queued_at": now.isoformat()})
+    return successful, feed_errors
+
+
 def run():
     config = load_json(CONFIG_PATH, {})
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -317,74 +425,69 @@ def run():
     now = datetime.now(timezone.utc)
     state = prune_state(load_json(STATE_PATH, {}), now, dedup_days)
     queue = load_json(QUEUE_PATH, [])
+    if not isinstance(state, dict):
+        state = {}
     if not isinstance(queue, list):
         queue = []
 
-    # Collect new trends into a persistent queue instead of publishing them in a burst.
-    queued_keys = {item.get("key") for item in queue if isinstance(item, dict)}
-    known = set(state) | queued_keys
-    feed_errors, successful = [], 0
-    for country in countries:
-        try:
-            trends = fetch_trends(country["geo"], country["name_fa"])
-            successful += 1
-            for trend in trends:
-                key = key_for(trend["title"])
-                if key not in known:
-                    queue.append({"key": key, "trend": trend, "queued_at": now.isoformat()})
-                    known.add(key)
-        except Exception as exc:
-            feed_errors.append(f"{country.get('geo')}: {exc}")
-            print(f"WARNING: trend feed failed: {exc}")
-
+    successful, feed_errors = collect_candidates(countries, state, queue, now)
     if successful == 0 and not queue:
         raise RuntimeError("دریافت ترند از همه کشورها ناموفق بود. " + " | ".join(feed_errors))
 
-    # Publish at most ONE item per scheduled run. Failed delivery stays at the head for retry.
     posted = 0
+    # Discard stale queued candidates; the channel is for current news, not delayed trend dumps.
+    fresh_queue = []
+    for item in queue:
+        try:
+            queued_at = datetime.fromisoformat(item.get("queued_at", ""))
+            if queued_at.tzinfo is None:
+                queued_at = queued_at.replace(tzinfo=timezone.utc)
+            if now - queued_at <= timedelta(hours=36):
+                fresh_queue.append(item)
+        except (TypeError, ValueError):
+            continue
+    queue = fresh_queue
+
+    # Process candidates in popularity order; publish at most one verified story per run.
+    queue.sort(key=lambda item: int(item.get("trend", {}).get("popularity", 0) or 0), reverse=True)
     while queue:
         item = queue[0]
         key = item.get("key")
         trend = item.get("trend", {})
-        if not key or not trend.get("title"):
+        if not key or not trend.get("title") or key in state:
             queue.pop(0)
             continue
-        if key in state:
-            queue.pop(0)
-            continue
-        title = trend["title"]
         try:
-            articles = news_search(title, trend.get("geo", "IR"), days=10)
-            caption = None
-            image = None
-            content_type = "news"
-            if articles:
-                caption = make_news_caption(title, articles)
-                image = next((a["image"] for a in articles if a.get("image")), None)
-            elif is_educational(title):
-                info = wikipedia_explainer(title)
-                if info:
-                    caption = make_education_caption(title, info)
-                    image = info.get("image")
-                    content_type = "education"
-            if not caption:
-                print(f'SKIPPED (no reliable context): {title}')
+            articles = news_search(trend["title"], trend.get("geo", "IR"), hours=48)
+            accepted, score, evidence = is_worth_publishing(
+                trend, articles, int(trend.get("cross_country_count", 1) or 1)
+            )
+            if not accepted:
+                print(f"SKIPPED (not sufficiently popular/verified): {trend['title']} | {evidence}")
                 queue.pop(0)
-                save_state(state)
-                save_state(queue, QUEUE_PATH)
                 continue
 
+            caption = make_news_caption(trend["title"], articles)
+            if not caption:
+                print(f"SKIPPED (could not prepare readable news text): {trend['title']}")
+                queue.pop(0)
+                continue
+
+            image = next((article.get("image") for article in articles if article.get("image")), None)
             send_to_telegram(token, chat_id, caption, image)
-            state[key] = {"title": title, "country": trend.get("country", ""),
-                          "type": content_type, "published_at": now.isoformat()}
+            state[key] = {
+                "title": trend["title"],
+                "country": trend.get("country", ""),
+                "score": score,
+                "evidence": evidence,
+                "published_at": now.isoformat(),
+            }
             queue.pop(0)
-            save_state(state)
-            save_state(queue, QUEUE_PATH)
             posted = 1
-            print(f'Published ({content_type}): {title} ({trend.get("country", "")})')
+            print(f"PUBLISHED: {trend['title']} | score={score} | {evidence}")
         except Exception as exc:
-            print(f'WARNING: could not process "{title}": {exc}')
-            # Keep the item queued; the next scheduled run can retry it.
+            print(f"WARNING: could not process '{trend.get('title', '')}': {exc}")
+            # Keep the candidate for a later retry if the news service or Telegram is temporarily down.
         break
 
     save_state(state)
@@ -400,4 +503,3 @@ if __name__ == "__main__":
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         raise
-    
