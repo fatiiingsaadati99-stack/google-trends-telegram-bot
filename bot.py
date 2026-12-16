@@ -1,3 +1,4 @@
+import difflib
 import hashlib
 import html
 import json
@@ -304,41 +305,73 @@ def shorten(text, limit=320):
     return cut.rstrip("،؛:,. ") + "…"
 
 
+def similarity_ratio(a, b):
+    a_norm = normalize(a)
+    b_norm = normalize(b)
+    if not a_norm or not b_norm:
+        return 0.0
+    if a_norm in b_norm or b_norm in a_norm:
+        return 1.0
+    a_words = set(a_norm.split())
+    b_words = set(b_norm.split())
+    overlap = len(a_words & b_words) / max(1, min(len(a_words), len(b_words)))
+    sequence = difflib.SequenceMatcher(None, a_norm, b_norm).ratio()
+    return max(overlap, sequence)
+
+
+def unique_detail_sentences(text, headline, limit=2):
+    """Keep only useful sentences that do not repeat the headline or each other."""
+    text = clean_text(text)
+    if not text:
+        return []
+    # Google News snippets often concatenate several headlines with punctuation.
+    parts = re.split(r"(?<=[.!؟?؛])\s+|\s*[|]\s*", text)
+    kept = []
+    for part in parts:
+        part = part.strip(" \t\n-–—▪️•،؛:.")
+        if len(part) < 35:
+            continue
+        if similarity_ratio(part, headline) >= 0.55:
+            # The snippet is repeating the headline; later fragments are often
+            # unrelated recommendation/SEO headlines, so do not append them.
+            break
+        if any(similarity_ratio(part, old) >= 0.60 for old in kept):
+            continue
+        kept.append(part)
+        if len(kept) >= limit:
+            break
+    return kept
+
+
 def make_news_caption(trend_title, articles):
     if not articles:
         return None
+
+    # Use one verified article as the main source. Appending other article titles
+    # as "details" caused unrelated headlines and repeated claims in the same post.
     first = articles[0]
-    translated_headline = translate(first["title"]) or first["title"]
-    translated_desc = translate(first.get("description", "")) if first.get("description") else ""
+    translated_headline = translate(first.get("title", "")) or first.get("title", "")
     if not translated_headline:
         return None
+    translated_headline = shorten(translated_headline, 180)
 
-    # Keep a clean editorial hierarchy and safe HTML escaping for Telegram.
-    lines = [f"<b>🔴 {html.escape(shorten(translated_headline, 180))}</b>"]
-    lead = translated_desc if translated_desc and normalize(translated_desc) != normalize(translated_headline) else translated_headline
-    lines.append("<b>چه اتفاقی افتاده؟</b>\n" + html.escape(shorten(lead, 420)))
+    translated_desc = ""
+    if first.get("description"):
+        translated_desc = translate(first["description"]) or first["description"]
 
-    extra = []
-    for article in articles[1:3]:
-        translated = translate(article["title"]) or article["title"]
-        if translated and normalize(translated) != normalize(translated_headline):
-            extra.append("▪️ " + html.escape(shorten(translated, 180)))
-    if extra:
-        lines.append("<b>آخرین جزئیات</b>\n" + "\n".join(extra))
+    details = unique_detail_sentences(translated_desc, translated_headline, limit=2)
+    lines = [f"<b>🔴 {html.escape(translated_headline)}</b>"]
+    if details:
+        lines.append("<b>چه اتفاقی افتاده؟</b>\n" + html.escape(shorten(" ".join(details), 420)))
+    else:
+        # Do not manufacture context from unrelated headlines when the source
+        # snippet merely repeats the headline.
+        lines.append("<b>جزئیات بیشتر</b>\n" + "گزارش اولیه منتشر شده است؛ جزئیات تکمیلی پس از تأیید منابع خبری منتشر می‌شود.")
 
     lines.append("<b>نبض ترند | @TrendPulseFarsi</b>")
     caption = "\n\n".join(lines)
-    # Telegram photo captions are limited to 1024 characters.
-    if len(caption) > 1000:
-        # Drop secondary headlines first; never cut through an HTML tag/entity.
-        caption = "\n\n".join([lines[0], lines[1], lines[-1]])
     if len(caption) > 1024:
-        lead = html.escape(shorten(lead, 220))
-        caption = "\n\n".join([
-            lines[0],
-            "<b>چه اتفاقی افتاده؟</b>\n" + lead,
-            lines[-1],
-        ])
+        caption = "\n\n".join([lines[0], lines[-1]])
     return caption
 
 
