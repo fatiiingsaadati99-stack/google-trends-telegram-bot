@@ -62,6 +62,18 @@
     "title": "برف",
     "type": "news"
   },
+  "3c4002db0e23273438ee6fa2c047483c882e49d79a5a5812ee5a612182d26cdc": {
+    "country": "بریتانیا",
+    "evidence": {
+      "cross_country_count": 2,
+      "fresh_articles": 8,
+      "important_signals": 0,
+      "publishers": 8
+    },
+    "published_at": "2026-12-16T22:58:37.915531+00:00",
+    "score": 48,
+    "title": "shiloh jolie"
+  },
   "3d007da4c3282a455b112c053803e9ede2951317ec43ca60181428aea76acce7": {
     "country": "ایران",
     "published_at": "2026-12-15T23:04:22.475698+00:00",
