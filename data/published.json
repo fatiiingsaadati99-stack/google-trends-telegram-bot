@@ -200,6 +200,18 @@
     "title": "اینستاگرام",
     "type": "news"
   },
+  "7db91412df4915b25a06515369d72b833a159c701b60c9c80eac7935f912ba86": {
+    "country": "بریتانیا",
+    "evidence": {
+      "cross_country_count": 3,
+      "fresh_articles": 8,
+      "important_signals": 0,
+      "publishers": 7
+    },
+    "published_at": "2026-12-16T23:29:13.910186+00:00",
+    "score": 49,
+    "title": "michael fassbender"
+  },
   "816f06407782299c9b61930155816fb1b56f07f024e88890e0c8ff644c5608cc": {
     "country": "ایران",
     "published_at": "2026-12-14T16:45:36.157216+00:00",
