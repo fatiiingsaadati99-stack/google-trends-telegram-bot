@@ -366,6 +366,18 @@
     "title": "red wings",
     "type": "news"
   },
+  "ddd5c761e0961e45986cb2fe47dfd0820a62f7c8e3f09a867959f17798c37040": {
+    "country": "آمریکا",
+    "evidence": {
+      "cross_country_count": 2,
+      "fresh_articles": 8,
+      "important_signals": 0,
+      "publishers": 7
+    },
+    "published_at": "2026-12-17T02:37:13.938719+00:00",
+    "score": 47,
+    "title": "sharks vs golden knights"
+  },
   "df06d57467d40f29b60c91062c645a70fe27c1626367c3238250c95edb70e62e": {
     "country": "بریتانیا",
     "evidence": {
