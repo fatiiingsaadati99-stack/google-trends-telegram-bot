@@ -82,12 +82,12 @@ def now_utc():
 
 
 def clean(value):
-    return re.sub(r"\\s+", " ", html.unescape(re.sub(r"<[^>]*>", " ", value or ""))).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]*>", " ", value or ""))).strip()
 
 
 def norm(value):
     value = clean(value).casefold().replace("ي", "ی").replace("ك", "ک")
-    return re.sub(r"[\\W_]+", " ", value, flags=re.UNICODE).strip()
+    return re.sub(r"[\W_]+", " ", value, flags=re.UNICODE).strip()
 
 
 def parse_date(value):
@@ -111,7 +111,7 @@ def get_publisher(item, title, url):
     for node in item.iter():
         if node.tag.rsplit("}", 1)[-1].lower() == "source" and node.text:
             return clean(node.text)
-    match = re.search(r"\\s[-–|]\\s([^–|]{2,60})$", title)
+    match = re.search(r"\s[-–|]\s([^–|]{2,60})$", title)
     if match:
         return match.group(1).strip()
     return urlparse(url).netloc.lower().removeprefix("www.")
@@ -215,7 +215,7 @@ def fetch_google(group):
         if pubdate and (now_utc() - pubdate > timedelta(hours=36) or pubdate > now_utc() + timedelta(hours=2)):
             continue
         publisher = get_publisher(item, raw, url)
-        title = re.sub(r"\\s[-–|]\\s[^–|]{2,60}$", "", raw).strip()
+        title = re.sub(r"\s[-–|]\s[^–|]{2,60}$", "", raw).strip()
         articles.append({
             "title": title, "description": clean(xml_text(item, "description")),
             "url": url, "date": pubdate, "publisher": publisher,
@@ -281,7 +281,7 @@ def save_state(state):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(state, handle, ensure_ascii=False, indent=2, sort_keys=True)
-            handle.write("\\n")
+            handle.write("\n")
         os.replace(temp, STATE_PATH)
     finally:
         if os.path.exists(temp):
@@ -316,8 +316,8 @@ def make_caption(title_fa, detail_fa):
         detail_fa = detail_fa[:697].rsplit(" ", 1)[0] + "…"
     if not detail_fa or norm(detail_fa) == norm(title_fa):
         detail_fa = "این خبر در رسانه‌های خبری منتشر شده است؛ جزئیات بیشتر در حال پیگیری است."
-    return (f"<b>{html.escape(title_fa)}</b>\\n\\n"
-            f"{html.escape(detail_fa)}\\n\\n"
+    return (f"<b>{html.escape(title_fa)}</b>\n\n"
+            f"{html.escape(detail_fa)}\n\n"
             f"<i>نبض ترند | @TrendPulseFarsi</i>")
 
 
@@ -397,9 +397,9 @@ def main():
     for points, article in selected:
         body, page_image = article_details(article["url"])
         detail_source = body or article["description"]
-        translated = translate(article["title"] + ("\\n\\n" + detail_source if detail_source else ""))
-        if "\\n\\n" in translated:
-            title_fa, detail_fa = translated.split("\\n\\n", 1)
+        translated = translate(article["title"] + ("\n\n" + detail_source if detail_source else ""))
+        if "\n\n" in translated:
+            title_fa, detail_fa = translated.split("\n\n", 1)
         else:
             title_fa, detail_fa = translated, ""
         caption = make_caption(title_fa, detail_fa)
