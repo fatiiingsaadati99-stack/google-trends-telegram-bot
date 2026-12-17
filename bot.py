@@ -1,10 +1,3 @@
-# -*- coding: utf-8 -*-
-"""Trend Pulse: multi-source Persian news monitor for Telegram.
-
-Free RSS-based discovery. Google Trends is an optional popularity signal only.
-The bot deliberately skips stories that lack fresh, corroborated, useful detail.
-"""
-
 import hashlib
 import html
 import json
@@ -12,490 +5,193 @@ import os
 import re
 import sys
 import tempfile
-import time
-import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote_plus, urlparse
+from urllib.parse import urlencode
+import xml.etree.ElementTree as ET
 
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 STATE_PATH = ROOT / "data" / "published.json"
 TRENDS_URL = "https://trends.google.com/trending/rss"
-GOOGLE_NEWS_RSS = "https://news.google.com/rss/search"
-DIRECT_RSS_FEEDS = [
-    ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml"),
-    ("BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
-    ("DW World", "https://rss.dw.com/rdf/rss-en-world"),
-    ("France 24", "https://www.france24.com/en/rss"),
-    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
-    ("NPR News", "https://feeds.npr.org/1001/rss.xml"),
-]
-TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
-
-SESSION = requests.Session()
-_RETRY = Retry(
-    total=3, connect=3, read=2, backoff_factor=1,
-    status_forcelist=(429, 500, 502, 503, 504),
-    allowed_methods=frozenset(("GET",)),
-)
-SESSION.mount("https://", HTTPAdapter(max_retries=_RETRY))
-SESSION.headers.update({
-    "User-Agent": "Mozilla/5.0 (compatible; TrendPulseFarsi/4.0; +https://t.me/TrendPulseFarsi)",
-    "Accept-Language": "fa,en;q=0.8",
-})
-
-# A source must be a real publisher, not Google News itself.
-PUBLISHER_ALIASES = {
-    "reuters": "reuters.com", "associated press": "apnews.com", "ap news": "apnews.com",
-    "bbc": "bbc.co.uk", "bbc news": "bbc.co.uk", "bbc persian": "bbc.co.uk",
-    "dw": "dw.com", "deutsche welle": "dw.com", "france 24": "france24.com",
-    "al jazeera": "aljazeera.com", "the guardian": "theguardian.com",
-    "npr": "npr.org", "cnn": "cnn.com", "bloomberg": "bloomberg.com",
-    "financial times": "ft.com", "iran international": "iranintl.com",
-    "radio farda": "radiofarda.com", "irna": "irna.ir", "isna": "isna.ir",
-    "mehr news": "mehrnews.com", "tasnim": "tasnimnews.com", "fars": "farsnews.ir",
-}
-
-TRUSTED_DOMAINS = {
-    "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "dw.com",
-    "france24.com", "aljazeera.com", "theguardian.com", "npr.org",
-    "pbs.org", "cnn.com", "nytimes.com", "washingtonpost.com",
-    "abc.net.au", "thehindu.com", "indianexpress.com", "japantimes.co.jp",
-    "cbc.ca", "euronews.com", "bloomberg.com", "ft.com",
-    "irna.ir", "isna.ir", "mehrnews.com", "tasnimnews.com",
-    "farsnews.ir", "ilna.ir", "iribnews.ir", "hamshahrionline.ir",
-    "khabaronline.ir", "sharghdaily.com", "bbc persian", "iranintl.com",
-    "radiofarda.com", "voa.com", "voanews.com",
-}
-
-# Broad topic buckets: a candidate still needs corroboration, freshness and detail.
-QUERY_GROUPS = [
-    {
-        "name": "ایران و تحولات داخلی",
-        "query": '(ایران OR تهران) (دولت OR مجلس OR اقتصاد OR بحران OR حادثه OR تصمیم OR اعتراض OR حمله OR زلزله OR آتش سوزی) when:24h',
-        "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 2,
-    },
-    {
-        "name": "جهان و امنیت به فارسی",
-        "query": '(جنگ OR حمله OR انفجار OR آتش بس OR موشک OR درگیری OR زلزله OR سیل OR بحران OR تحریم) when:24h',
-        "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 3,
-    },
-    {
-        "name": "اقتصاد و انرژی به فارسی",
-        "query": '(اقتصاد OR تورم OR نفت OR گاز OR برق OR بازار OR تحریم OR بانک مرکزی) when:24h',
-        "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 2,
-    },
-    {
-        "name": "خبرهای جهانی - نسخه بین‌المللی",
-        "query": '(breaking news OR war OR attack OR strike OR ceasefire OR earthquake OR flood OR election OR government OR economy OR oil OR energy OR sanctions) when:24h',
-        "hl": "en-US", "gl": "US", "ceid": "US:en", "base": 3,
-    },
-    {
-        "name": "آسیا و اقیانوسیه",
-        "query": '(China OR Taiwan OR Japan OR Korea OR India OR Pakistan OR Bangladesh OR Indonesia OR Australia) (attack OR conflict OR earthquake OR election OR government OR crisis OR economy OR disaster OR sanctions) when:24h',
-        "hl": "en", "gl": "SG", "ceid": "SG:en", "base": 3,
-    },
-    {
-        "name": "اروپا و اوراسیا",
-        "query": '(Ukraine OR Russia OR Europe OR NATO OR Turkey OR Caucasus) (war OR attack OR strike OR ceasefire OR election OR government OR energy OR crisis OR sanctions) when:24h',
-        "hl": "en", "gl": "GB", "ceid": "GB:en", "base": 3,
-    },
-    {
-        "name": "خاورمیانه و شمال آفریقا",
-        "query": '(Middle East OR Gaza OR Israel OR Palestine OR Lebanon OR Syria OR Iraq OR Yemen OR Iran OR Saudi Arabia) (war OR attack OR strike OR ceasefire OR explosion OR crisis OR oil OR election) when:24h',
-        "hl": "en", "gl": "AE", "ceid": "AE:en", "base": 3,
-    },
-    {
-        "name": "آفریقا",
-        "query": '(Africa OR Sudan OR Ethiopia OR Nigeria OR Congo OR Somalia OR South Africa OR Sahel) (conflict OR attack OR coup OR election OR earthquake OR flood OR crisis OR government) when:24h',
-        "hl": "en", "gl": "ZA", "ceid": "ZA:en", "base": 2,
-    },
-    {
-        "name": "آمریکای لاتین",
-        "query": '(Latin America OR Brazil OR Mexico OR Argentina OR Colombia OR Venezuela OR Chile) (election OR protest OR violence OR earthquake OR flood OR crisis OR economy OR government) when:24h',
-        "hl": "en", "gl": "BR", "ceid": "BR:en", "base": 2,
-    },
-    {
-        "name": "ورزش و رویدادهای پرمخاطب",
-        "query": '(فوتبال OR لیگ قهرمانان OR جام جهانی OR NBA OR tennis OR Formula 1) (فینال OR قهرمانی OR انتقال OR محرومیت OR نتیجه OR رکورد OR injury OR final) when:24h',
-        "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 1,
-    },
-]
-
-IMPORTANT_TERMS = [
-    "جنگ", "حمله", "موشک", "انفجار", "کشته", "مجروح", "زلزله", "سیل", "آتش سوزی",
-    "آتش بس", "حمله هوایی", "تحریم", "قطع برق", "قطع گاز", "اینترنت", "بحران",
-    "رئیس جمهور", "دولت", "مجلس", "بانک مرکزی", "تورم", "نفت", "گاز", "انتخابات",
-    "war", "attack", "strike", "missile", "explosion", "killed", "injured", "earthquake",
-    "flood", "fire", "ceasefire", "sanctions", "outage", "crisis", "president", "election",
-    "central bank", "inflation", "oil", "gas", "emergency",
-]
-LOW_VALUE_TERMS = [
-    "تولد", "زادروز", "بیوگرافی", "زندگی نامه", "عکس جدید", "استایل", "حواشی زرد",
-    "فال", "جوک", "تبریک", "دانلود آهنگ", "ترانه", "گالری عکس", "شایعه", "شایعات",
-    "birthday", "horoscope", "gossip", "rumor", "rumour", "photo gallery", "lyrics",
-]
-
-PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 
 
-def utcnow():
-    return datetime.now(timezone.utc)
+def load_config():
+    with CONFIG_PATH.open("r", encoding="utf-8") as f:
+        return json.load(f)
 
 
-def clean_text(value):
-    value = html.unescape(re.sub(r"<[^>]+>", " ", value or ""))
-    return re.sub(r"\s+", " ", value).strip()
+def load_state():
+    if not STATE_PATH.exists():
+        return {}
+    with STATE_PATH.open("r", encoding="utf-8") as f:
+        return json.load(f)
 
 
-def normalize(value):
-    value = (value or "").casefold().translate(PERSIAN_DIGITS)
-    value = value.replace("ي", "ی").replace("ك", "ک").replace("ۀ", "ه")
-    value = re.sub(r"[\u200c\s]+", " ", value)
-    value = re.sub(r"[^\w\u0600-\u06ff ]", "", value)
-    return value.strip()
-
-
-def words(value):
-    stop = {"برای", "درباره", "بعد", "قبل", "امروز", "دیروز", "اعلام", "کرد", "شد", "شود",
-            "the", "and", "for", "with", "from", "after", "before", "that", "this", "has", "have"}
-    return {w for w in normalize(value).split() if len(w) > 2 and w not in stop}
-
-
-def stable_key(value):
-    return hashlib.sha256(normalize(value).encode("utf-8")).hexdigest()
-
-
-def parse_date(raw):
-    try:
-        dt = parsedate_to_datetime(raw)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
-    except Exception:
-        return None
-
-
-def load_json(path, default):
-    try:
-        with path.open("r", encoding="utf-8") as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        return default
-
-
-def atomic_save(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(dir=str(path.parent), prefix="state-", suffix=".json")
+def save_state(state):
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(dir=str(STATE_PATH.parent), prefix="published-", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
+            json.dump(state, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")
-        os.replace(temp_name, path)
+        os.replace(temp_name, STATE_PATH)
     finally:
         if os.path.exists(temp_name):
             os.unlink(temp_name)
 
 
-def xml_child(item, wanted):
-    for child in list(item):
-        if child.tag.rsplit("}", 1)[-1] == wanted:
+def normalize_title(title):
+    return re.sub(r"\s+", " ", title).strip().casefold()
+
+
+def trend_key(title):
+    return hashlib.sha256(normalize_title(title).encode("utf-8")).hexdigest()
+
+
+def _child_text_by_local_name(element, wanted_name):
+    for child in list(element):
+        if child.tag.rsplit("}", 1)[-1] == wanted_name:
             return child.text or ""
     return ""
 
 
-def publisher_for(item, title, link):
-    for node in item.iter():
-        if node.tag.rsplit("}", 1)[-1] == "source":
-            name = clean_text(node.text or "")
-            if name:
-                return name
-    # Google News titles commonly end with " - Publisher".
-    match = re.search(r"\s[-–|]\s([^\-–|]{2,65})$", title)
-    if match:
-        return match.group(1).strip()
-    host = urlparse(link).netloc.lower().removeprefix("www.")
-    return host or "منبع نامشخص"
-
-
-def domain_for(link, publisher):
-    host = urlparse(link or "").netloc.lower().removeprefix("www.")
-    if host and "news.google." not in host:
-        return host
-    p = normalize(publisher)
-    for alias, canonical in PUBLISHER_ALIASES.items():
-        if normalize(alias) in p:
-            return canonical
-    # Keep an unknown publisher label distinct, but it will not pass trusted-source checks.
-    return p
-
-
-def is_trusted(publisher, domain):
-    hay = (publisher + " " + domain).lower()
-    return any(d in hay for d in TRUSTED_DOMAINS) or domain in PUBLISHER_ALIASES.values()
-
-
-class ArticleTextParser(HTMLParser):
-    """Small stdlib extractor; keeps paragraph text and ignores navigation/script."""
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.skip_depth = 0
-        self.in_p = 0
-        self.parts = []
-        self.current = []
-        self.meta = {}
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag in ("script", "style", "nav", "footer", "header", "aside", "noscript"):
-            self.skip_depth += 1
-        if tag == "meta":
-            key = attrs.get("property") or attrs.get("name")
-            if key and attrs.get("content"):
-                self.meta[key.lower()] = attrs["content"]
-        if tag == "p" and self.skip_depth == 0:
-            self.in_p += 1
-            self.current = []
-
-    def handle_endtag(self, tag):
-        if tag in ("script", "style", "nav", "footer", "header", "aside", "noscript") and self.skip_depth:
-            self.skip_depth -= 1
-        if tag == "p" and self.in_p:
-            text = clean_text(" ".join(self.current))
-            if len(text) > 45:
-                self.parts.append(text)
-            self.in_p = 0
-            self.current = []
-
-    def handle_data(self, data):
-        if self.skip_depth == 0 and self.in_p:
-            self.current.append(data)
-
-
-def article_details(url):
-    if not url or not url.startswith("http"):
-        return "", None
-    try:
-        response = SESSION.get(url, timeout=16, allow_redirects=True)
-        response.raise_for_status()
-        parser = ArticleTextParser()
-        parser.feed(response.text[:800000])
-        description = clean_text(parser.meta.get("og:description") or parser.meta.get("description") or "")
-        paragraphs = " ".join(parser.parts[:8])
-        body = paragraphs if len(paragraphs) > len(description) else description
-        image = parser.meta.get("og:image") or parser.meta.get("twitter:image")
-        if image and not image.startswith("http"):
-            image = None
-        return body[:5000], image
-    except Exception as exc:
-        print(f"INFO: article extraction skipped: {exc}")
-        return "", None
-
-
-def fetch_google_news(group, limit=18):
-    params = {
-        "q": group["query"], "hl": group["hl"], "gl": group["gl"], "ceid": group["ceid"],
-    }
-    response = SESSION.get(GOOGLE_NEWS_RSS, params=params, timeout=24)
+def fetch_trends(geo, country_name, timeout=20):
+    params = urlencode({"geo": geo})
+    response = requests.get(
+        f"{TRENDS_URL}?{params}",
+        headers={"User-Agent": "Mozilla/5.0 (compatible; TrendPulseBot/1.0)"},
+        timeout=timeout,
+    )
     response.raise_for_status()
     root = ET.fromstring(response.content)
-    found = []
-    now = utcnow()
-    for item in root.findall(".//item")[:limit]:
-        raw_title = clean_text(xml_child(item, "title"))
-        link = clean_text(xml_child(item, "link"))
-        description = clean_text(xml_child(item, "description"))
-        pub = parse_date(xml_child(item, "pubDate"))
-        if not raw_title or not link:
+    items = []
+    for item in root.findall(".//item"):
+        title = _child_text_by_local_name(item, "title").strip()
+        if not title:
             continue
-        if pub and (now - pub) > timedelta(hours=30):
-            continue
-        if pub and pub > now + timedelta(hours=2):
-            continue
-        publisher = publisher_for(item, raw_title, link)
-        # Strip the trailing publisher label from headline, but preserve it as metadata.
-        title = re.sub(r"\s[-–|]\s[^\-–|]{2,65}$", "", raw_title).strip()
-        found.append({
-            "title": title, "raw_title": raw_title, "description": description,
-            "url": link, "date": pub, "publisher": publisher,
-            "domain": domain_for(link, publisher), "group": group["name"],
-            "base": group["base"], "image": None, "full_text": "",
+        # Google may namespace RSS extension fields (for example ht:approx_traffic).
+        traffic = _child_text_by_local_name(item, "approx_traffic").strip()
+        pub_date = _child_text_by_local_name(item, "pubDate").strip()
+        description = _child_text_by_local_name(item, "description").strip()
+        items.append({
+            "title": title,
+            "traffic": traffic,
+            "pub_date": pub_date,
+            "description": description,
+            "country": country_name,
+            "geo": geo,
         })
-    return found
+    return items
 
 
-def fetch_direct_rss():
-    found = []
-    now = utcnow()
-    for publisher, feed_url in DIRECT_RSS_FEEDS:
+def make_message(trend):
+    title = html.escape(trend["title"])
+    country = html.escape(trend["country"])
+    traffic = html.escape(trend["traffic"]) if trend["traffic"] else "اعلام نشده"
+    # The source trend title is kept intact; no machine translation is claimed.
+    return (
+        "🔥 <b>ترند جدید</b>\n\n"
+        f"📌 <b>{title}</b>\n"
+        f"🌍 کشور: {country}\n"
+        f"🔎 میزان جست‌وجو: {traffic}\n\n"
+        "منبع: Google Trends"
+    )
+
+
+def send_to_telegram(token, chat_id, message, timeout=20):
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    response = requests.post(
+        url,
+        json={
+            "chat_id": chat_id,
+            "text": message,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        },
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not payload.get("ok"):
+        raise RuntimeError(f"Telegram API error: {payload}")
+    return payload
+
+
+def prune_state(state, now, dedup_days):
+    cutoff = now - timedelta(days=dedup_days)
+    cleaned = {}
+    for key, value in state.items():
         try:
-            response = SESSION.get(feed_url, timeout=18)
-            response.raise_for_status()
-            root = ET.fromstring(response.content)
-            for item in root.findall(".//item")[:25]:
-                title = clean_text(xml_child(item, "title"))
-                link = clean_text(xml_child(item, "link"))
-                description = clean_text(xml_child(item, "description"))
-                pub = parse_date(xml_child(item, "pubDate"))
-                if not title or not link:
-                    continue
-                if pub and ((now - pub) > timedelta(hours=30) or pub > now + timedelta(hours=2)):
-                    continue
-                host = urlparse(link).netloc.lower().removeprefix("www.")
-                found.append({
-                    "title": title, "raw_title": title, "description": description,
-                    "url": link, "date": pub, "publisher": publisher,
-                    "domain": host or publisher.lower(), "group": "خبرگزاری‌های مستقیم",
-                    "base": 2, "image": None, "full_text": "",
-                })
-            print(f"Collected direct RSS: {publisher}")
-        except Exception as exc:
-            print(f"INFO: direct RSS unavailable ({publisher}): {exc}")
-    return found
+            published_at = datetime.fromisoformat(value["published_at"])
+            if published_at.tzinfo is None:
+                published_at = published_at.replace(tzinfo=timezone.utc)
+            if published_at >= cutoff:
+                cleaned[key] = value
+        except (KeyError, TypeError, ValueError):
+            continue
+    return cleaned
 
 
-def fetch_trend_titles(countries):
-    titles = []
+def run():
+    config = load_config()
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID باید در GitHub Secrets تنظیم شوند.")
+
+    countries = config["countries"]
+    max_posts = int(config.get("max_posts_per_run", 10))
+    dedup_days = int(config.get("deduplication_days", 30))
+    now = datetime.now(timezone.utc)
+
+    state = prune_state(load_state(), now, dedup_days)
+    known_keys = set(state)
+    candidates = []
+    successful_feeds = 0
+    feed_errors = []
+
     for country in countries:
         try:
-            r = SESSION.get(TRENDS_URL, params={"geo": country.get("geo", "IR")}, timeout=15)
-            r.raise_for_status()
-            root = ET.fromstring(r.content)
-            for item in root.findall(".//item")[:20]:
-                title = clean_text(xml_child(item, "title"))
-                if title:
-                    titles.append(title)
+            trends = fetch_trends(country["geo"], country["name_fa"])
+            successful_feeds += 1
+            for trend in trends:
+                key = trend_key(trend["title"])
+                if key not in known_keys:
+                    candidates.append((key, trend))
+                    known_keys.add(key)
         except Exception as exc:
-            print(f"INFO: Trends signal unavailable for {country.get('geo')}: {exc}")
-    return titles
+            feed_errors.append(f'{country["geo"]}: {exc}')
+            print(f'WARNING: دریافت ترندهای {country["name_fa"]} ناموفق بود: {exc}')
 
+    if successful_feeds == 0:
+        raise RuntimeError("دریافت RSS از تمام کشورها ناموفق بود. " + " | ".join(feed_errors))
 
-def similar(a, b):
-    wa, wb = words(a), words(b)
-    if not wa or not wb:
-        return 0.0
-    return len(wa & wb) / max(1, len(wa | wb))
-
-
-def cluster_articles(articles):
-    clusters = []
-    for article in sorted(articles, key=lambda x: x["date"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True):
-        match = None
-        for cluster in clusters:
-            if similar(article["title"], cluster[0]["title"]) >= 0.30:
-                match = cluster
-                break
-        if match is None:
-            clusters.append([article])
-        else:
-            # Keep one item per publisher/domain in a story cluster.
-            if article["domain"] not in {x["domain"] for x in match}:
-                match.append(article)
-    return clusters
-
-
-def score_cluster(cluster, trend_titles):
-    title = cluster[0]["title"]
-    joined = " ".join([x["title"] + " " + x["description"] for x in cluster])
-    n = normalize(joined)
-    if any(normalize(term) in n for term in LOW_VALUE_TERMS):
-        return -100
-    domains = {x["domain"] for x in cluster if x["domain"]}
-    trusted = any(is_trusted(x["publisher"], x["domain"]) for x in cluster)
-    # Two distinct publishers are mandatory. One publisher alone is never enough.
-    if len(domains) < 2 or not trusted:
-        return -100
-    # Need usable reporting, not a title-only Google News result.
-    useful_descriptions = [x for x in cluster if len(clean_text(x["description"])) >= 65]
-    if len(useful_descriptions) < 1:
-        return -100
-    age_hours = min(((utcnow() - x["date"]).total_seconds() / 3600 for x in cluster if x["date"]), default=30)
-    if age_hours > 24:
-        return -100
-    score = 2 + min(len(domains), 4) * 2
-    score += sum(2 for term in IMPORTANT_TERMS if normalize(term) in n)
-    score += 2 if age_hours <= 2 else 1 if age_hours <= 6 else 0
-    # Google Trends is only a popularity bonus, never the source of a story.
-    if any(similar(title, trend) >= 0.28 for trend in trend_titles):
-        score += 2
-    if any(x["base"] >= 3 for x in cluster):
-        score += 1
-    return min(score, 20)
-
-
-def translate(text):
-    text = clean_text(text)
-    if not text:
-        return ""
-    # Avoid sending already-Persian content through machine translation.
-    if re.search(r"[\u0600-\u06ff]", text):
-        return text
-    try:
-        r = SESSION.get(TRANSLATE_URL, params={
-            "client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": text[:4500],
-        }, timeout=18)
-        r.raise_for_status()
-        data = r.json()
-        translated = "".join(part[0] for part in data[0] if part and part[0])
-        return clean_text(translated)
-    except Exception as exc:
-        print(f"INFO: translation unavailable: {exc}")
-        return ""
-
-
-def split_sentences(text):
-    return [s.strip() for s in re.split(r"(?<=[.!?؟])\s+|(?<=؛)\s+", clean_text(text)) if len(s.strip()) > 35]
-
-
-def unique_sentences(texts, max_sentences=7):
-    result, seen = [], []
-    for text in texts:
-        for sentence in split_sentences(text):
-            n = normalize(sentence)
-            if not n or any(similar(n, old) > 0.72 for old in seen):
-                continue
-            seen.append(n)
-            result.append(sentence)
-            if len(result) >= max_sentences:
-                return result
-    return result
-
-
-def short(text, limit):
-    text = clean_text(text)
-    if len(text) <= limit:
-        return text
-    return text[:limit].rsplit(" ", 1)[0].rstrip("،؛: ") + "…"
-
-
-def build_story(cluster, score, previous=None):
-    # Fetch full text for the two strongest independent reports.
-    chosen = sorted(cluster, key=lambda x: (len(x["description"]), x["date"] or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)[:3]
-    for article in chosen:
-        body, image = article_details(article["url"])
-        article["full_text"] = body
-        article["image"] = image
-        if len(body) > 250:
+    # Feed order follows the country list; within each feed, Google order is preserved.
+    posted = 0
+    for key, trend in candidates:
+        if posted >= max_posts:
             break
+        send_to_telegram(token, chat_id, make_message(trend))
+        state[key] = {
+            "title": trend["title"],
+            "country": trend["country"],
+            "published_at": now.isoformat(),
+        }
+        posted += 1
+        print(f'Published: {trend["title"]} ({trend["country"]})')
 
-    title_fa = translate(chosen[0]["title"]) or (chosen[0]["title"] if re.search(r"[\u0600-\u06ff]", chosen[0]["title"]) else "")
-    if not title_fa or len(title_fa) < 12:
-        return None
+    save_state(state)
+    print(f"Finished. New posts: {posted}; feeds: {successful_feeds}/{len(countries)}")
+    if feed_errors:
+        print("Some feeds failed: " + " | ".join(feed_errors))
 
-    source_texts = []
-    for article in chosen:
-        source_texts.append(article.get("full_text") or article.get("description") or "")
-    translated_texts = []
-    for text in source_texts:
-        translated = translate(text[:3500])
-        if translated and len(translated) > 50:
-            translated_texts.append(translated)
-    sentences = unique_sentences(translated_texts, 8)
-    if len(sentences) < 2 or sum(len(s) for s in sentences) < 18
+
+if __name__ == "__main__":
+    try:
+        run()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise
