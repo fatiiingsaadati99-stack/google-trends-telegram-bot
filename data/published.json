@@ -336,6 +336,18 @@
     "title": "sa-w vs indw",
     "type": "news"
   },
+  "dad64b12fcb1ad9e4fa4135305e507ac67a6adbce9eac7e8bc3aef2d204b008c": {
+    "country": "آمریکا",
+    "evidence": {
+      "cross_country_count": 1,
+      "fresh_articles": 8,
+      "important_signals": 0,
+      "publishers": 8
+    },
+    "published_at": "2026-12-17T00:54:10.537328+00:00",
+    "score": 47,
+    "title": "cavaliers"
+  },
   "db5c3f8b0fbb6ac593b45e54f6275eca966b90ecc4f9e845d91176fb2a023a49": {
     "country": "آمریکا",
     "published_at": "2026-12-16T00:33:38.399827+00:00",
