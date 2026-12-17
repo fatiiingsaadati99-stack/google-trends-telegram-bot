@@ -464,5 +464,17 @@
     "published_at": "2026-12-15T10:34:29.869752+00:00",
     "title": "browns standings",
     "type": "news"
+  },
+  "ff4b17d093b04216c71b4930db7aa97bcd86ee1f2d041082b02fbf02a323c23c": {
+    "country": "آمریکا",
+    "evidence": {
+      "cross_country_count": 2,
+      "fresh_articles": 8,
+      "important_signals": 1,
+      "publishers": 8
+    },
+    "published_at": "2026-12-17T05:34:41.838396+00:00",
+    "score": 48,
+    "title": "vanessa kirby"
   }
 }
