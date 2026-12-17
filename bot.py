@@ -83,19 +83,44 @@ QUERY_GROUPS = [
         "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 2,
     },
     {
-        "name": "جهان و امنیت",
-        "query": '(جنگ OR حمله OR انفجار OR آتش بس OR موشک OR درگیری OR زلزله OR سیل OR بحران) when:24h',
+        "name": "جهان و امنیت به فارسی",
+        "query": '(جنگ OR حمله OR انفجار OR آتش بس OR موشک OR درگیری OR زلزله OR سیل OR بحران OR تحریم) when:24h',
         "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 3,
     },
     {
-        "name": "اقتصاد و انرژی",
+        "name": "اقتصاد و انرژی به فارسی",
         "query": '(اقتصاد OR تورم OR نفت OR گاز OR برق OR بازار OR تحریم OR بانک مرکزی) when:24h',
         "hl": "fa", "gl": "IR", "ceid": "IR:fa", "base": 2,
     },
     {
-        "name": "خبرهای مهم جهان",
-        "query": '(breaking news OR war OR attack OR ceasefire OR earthquake OR election OR government OR economy OR oil OR energy) when:24h',
-        "hl": "en-US", "gl": "US", "ceid": "US:en", "base": 2,
+        "name": "خبرهای جهانی - نسخه بین‌المللی",
+        "query": '(breaking news OR war OR attack OR strike OR ceasefire OR earthquake OR flood OR election OR government OR economy OR oil OR energy OR sanctions) when:24h',
+        "hl": "en-US", "gl": "US", "ceid": "US:en", "base": 3,
+    },
+    {
+        "name": "آسیا و اقیانوسیه",
+        "query": '(China OR Taiwan OR Japan OR Korea OR India OR Pakistan OR Bangladesh OR Indonesia OR Australia) (attack OR conflict OR earthquake OR election OR government OR crisis OR economy OR disaster OR sanctions) when:24h',
+        "hl": "en", "gl": "SG", "ceid": "SG:en", "base": 3,
+    },
+    {
+        "name": "اروپا و اوراسیا",
+        "query": '(Ukraine OR Russia OR Europe OR NATO OR Turkey OR Caucasus) (war OR attack OR strike OR ceasefire OR election OR government OR energy OR crisis OR sanctions) when:24h',
+        "hl": "en", "gl": "GB", "ceid": "GB:en", "base": 3,
+    },
+    {
+        "name": "خاورمیانه و شمال آفریقا",
+        "query": '(Middle East OR Gaza OR Israel OR Palestine OR Lebanon OR Syria OR Iraq OR Yemen OR Iran OR Saudi Arabia) (war OR attack OR strike OR ceasefire OR explosion OR crisis OR oil OR election) when:24h',
+        "hl": "en", "gl": "AE", "ceid": "AE:en", "base": 3,
+    },
+    {
+        "name": "آفریقا",
+        "query": '(Africa OR Sudan OR Ethiopia OR Nigeria OR Congo OR Somalia OR South Africa OR Sahel) (conflict OR attack OR coup OR election OR earthquake OR flood OR crisis OR government) when:24h',
+        "hl": "en", "gl": "ZA", "ceid": "ZA:en", "base": 2,
+    },
+    {
+        "name": "آمریکای لاتین",
+        "query": '(Latin America OR Brazil OR Mexico OR Argentina OR Colombia OR Venezuela OR Chile) (election OR protest OR violence OR earthquake OR flood OR crisis OR economy OR government) when:24h',
+        "hl": "en", "gl": "BR", "ceid": "BR:en", "base": 2,
     },
     {
         "name": "ورزش و رویدادهای پرمخاطب",
@@ -473,43 +498,4 @@ def build_story(cluster, score, previous=None):
         if translated and len(translated) > 50:
             translated_texts.append(translated)
     sentences = unique_sentences(translated_texts, 8)
-    if len(sentences) < 2 or sum(len(s) for s in sentences) < 180:
-        return None
-
-    important = score >= 11
-    lines = [f"<b>{'🔄 به‌روزرسانی: ' if previous else ''}{html.escape(short(title_fa, 180))}</b>", ""]
-    if important:
-        lines.append("<b>چه اتفاقی افتاده؟</b>")
-        lines.append(html.escape(short(sentences[0], 420)))
-        lines.append("")
-        if len(sentences) > 1:
-            lines.append("<b>جزئیات و پیامدها</b>")
-            for sentence in sentences[1:5]:
-                lines.append("▪️ " + html.escape(short(sentence, 300)))
-    else:
-        lines.append(html.escape(short(sentences[0], 420)))
-        lines.append("")
-        for sentence in sentences[1:3]:
-            lines.append("▪️ " + html.escape(short(sentence, 260)))
-
-    # Explicitly distinguish an allegation from an established fact.
-    all_text = normalize(" ".join([x["title"] + " " + x["description"] for x in chosen]))
-    if any(term in all_text for term in ("ادعا", "اتهام", "allegation", "accused", "claims")):
-        lines.extend(["", "<i>توجه: مطرح‌شدن یک ادعا به‌معنای اثبات آن نیست.</i>"])
-
-    lines.extend(["", "<i>نبض ترند | @TrendPulseFarsi</i>"])
-    caption = "\n".join(lines)
-    if len(caption) > 1000:
-        caption = caption[:997].rsplit(" ", 1)[0] + "…"
-    image = next((x["image"] for x in chosen if x.get("image")), None)
-    return {"caption": caption, "image": image, "title": title_fa,
-            "summary": " ".join(sentences)[:1600], "important": important}
-
-
-def previous_story(cluster, state):
-    title = cluster[0]["title"]
-    best = None
-    best_score = 0.0
-    for item in state.values():
-        old_title = item.get("title", "")
-        ratio = similar(title, old_
+    if len(sentences) < 2 or sum(len(s) for s in sentences) < 18
