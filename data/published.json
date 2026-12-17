@@ -1,4 +1,16 @@
 {
+  "0162f4c0a96ea14da0a76a6e70a9b3d1ed7a1cc0108042b4dd6e4c30609a7315": {
+    "country": "آمریکا",
+    "evidence": {
+      "cross_country_count": 2,
+      "fresh_articles": 8,
+      "important_signals": 0,
+      "publishers": 8
+    },
+    "published_at": "2026-12-17T06:41:26.869802+00:00",
+    "score": 44,
+    "title": "mitch marner"
+  },
   "01e389dc4149de2823be5e24f9704949ed06c57be335edb003fc8536887d726d": {
     "country": "ایران",
     "published_at": "2026-12-16T12:40:03.718717+00:00",
