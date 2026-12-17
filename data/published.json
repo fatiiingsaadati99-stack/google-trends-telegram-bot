@@ -342,6 +342,18 @@
     "title": "red wings",
     "type": "news"
   },
+  "df06d57467d40f29b60c91062c645a70fe27c1626367c3238250c95edb70e62e": {
+    "country": "بریتانیا",
+    "evidence": {
+      "cross_country_count": 2,
+      "fresh_articles": 8,
+      "important_signals": 1,
+      "publishers": 6
+    },
+    "published_at": "2026-12-17T00:00:06.849907+00:00",
+    "score": 52,
+    "title": "pacers vs warriors"
+  },
   "e21a88540568e5521ee6b0f84fed5c884a72ebdd00a619aa1f2b7828e3049e35": {
     "country": "ایران",
     "published_at": "2026-12-15T21:41:48.559833+00:00",
