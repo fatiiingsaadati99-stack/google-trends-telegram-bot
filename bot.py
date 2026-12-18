@@ -150,6 +150,13 @@ PRIORITY_CATEGORIES = {
     "زندگی روزمره", "کار و جامعه",
 }
 
+# Publishing is event-driven: the five-minute workflow only checks sources.
+# It does not impose a waiting period between Telegram posts.
+MIN_PUBLISH_SCORE = 8
+MAX_POSTS_PER_RUN = 2
+MAX_ARTICLE_AGE = timedelta(minutes=90)
+SEEN_RETENTION = timedelta(days=2)
+
 SESSION = requests.Session()
 retry = Retry(total=3, connect=3, read=2, backoff_factor=0.8,
               status_forcelist=(429, 500, 502, 503, 504),
@@ -403,13 +410,19 @@ def load_state():
         elif isinstance(value, str):
             published[key] = value
 
-    return {"published": published, "_legacy_records": legacy_records}
+    seen = data.get("seen", {})
+    if not isinstance(seen, dict):
+        seen = {}
+    return {"published": published, "seen": seen, "_legacy_records": legacy_records}
 
 
 def save_state(state):
-    """Keep legacy metadata while writing the normalized 30-day dedupe index."""
+    """Keep published dedupe history, recent seen-story decisions and legacy metadata."""
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"published": state.get("published", {})}
+    payload = {
+        "published": state.get("published", {}),
+        "seen": state.get("seen", {}),
+    }
     for key, value in state.get("_legacy_records", {}).items():
         if key in payload["published"]:
             payload[key] = value
@@ -539,7 +552,9 @@ def main():
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     state = load_state()
     published = state.setdefault("published", {})
-    cutoff = now_utc() - timedelta(days=int(config.get("deduplication_days", 30)))
+    seen = state.setdefault("seen", {})
+    current_time = now_utc()
+    cutoff = current_time - timedelta(days=int(config.get("deduplication_days", 30)))
     retained = {}
     for key, value in published.items():
         try:
@@ -556,6 +571,12 @@ def main():
         key: value for key, value in state.get("_legacy_records", {}).items()
         if key in retained
     }
+    seen_cutoff = current_time - SEEN_RETENTION
+    seen = {
+        key: stamp for key, stamp in seen.items()
+        if isinstance(stamp, str) and
+        (lambda dt: dt >= seen_cutoff)(datetime.fromisoformat(stamp.replace("Z", "+00:00")))
+    }
 
     candidates = []
     for group in SEARCHES:
@@ -569,7 +590,13 @@ def main():
     unique = {}
     for article in candidates:
         key = article_key(article)
-        if key in published:
+        if key in published or key in seen:
+            continue
+        article_date = article.get("date")
+        # Require a verifiable publication date and ignore stale RSS backlog.
+        if not article_date or current_time - article_date > MAX_ARTICLE_AGE:
+            continue
+        if article_date > current_time + timedelta(hours=2):
             continue
         old = unique.get(key)
         if old is None or len(article["description"]) > len(old["description"]):
@@ -580,23 +607,33 @@ def main():
         key=lambda pair: (pair[0], pair[1]["date"] or datetime.min.replace(tzinfo=timezone.utc)),
         reverse=True,
     )
-    eligible = [(points, article) for points, article in ranked if points >= 6]
-    # Publish every newly discovered story that passes the editorial filters.
-    # There is no per-run quota or clock-based publishing cadence.
-    selected = eligible
-    print(f"Candidates: {len(candidates)} | unique: {len(unique)} | eligible: {len(eligible)} | selected: {len(selected)}")
+    eligible = [(points, article) for points, article in ranked if points >= MIN_PUBLISH_SCORE]
+    # At most two genuinely fresh, high-priority stories per scan prevents bursts.
+    # Unselected stories are recorded as seen, so an RSS backlog is never drip-fed later.
+    selected = eligible[:MAX_POSTS_PER_RUN]
+    selected_keys = {article_key(article) for _, article in selected}
+    for _, article in ranked:
+        key = article_key(article)
+        if key not in selected_keys:
+            seen[key] = current_time.isoformat()
+    print(
+        f"Candidates: {len(candidates)} | unique fresh: {len(unique)} | "
+        f"eligible: {len(eligible)} | selected: {len(selected)}"
+    )
 
     sent = 0
     for points, article in selected:
         body, page_image = article_details(article["url"])
         detail_source = complete_detail(body) or complete_detail(article["description"])
         if len(detail_source) < 70:
+            seen[article_key(article)] = current_time.isoformat()
             print("SKIPPED: incomplete or too-short article detail:", article["title"][:120])
             continue
         # Translate headline and body separately so the title/body boundary is reliable.
         title_fa = translate(article["title"])
         detail_fa = complete_detail(translate(detail_source))
         if len(detail_fa) < 50:
+            seen[article_key(article)] = current_time.isoformat()
             print("SKIPPED: translation did not produce a complete detail:", article["title"][:120])
             continue
         category = category_for(article)
@@ -612,6 +649,7 @@ def main():
         try:
             telegram_send(token, chat_id, caption, image)
             published[article_key(article)] = now_utc().isoformat()
+            seen.pop(article_key(article), None)
             save_state(state)
             sent += 1
             print("PUBLISHED:", clean(title_fa)[:100], "| score:", round(points, 2), "| image:", bool(image))
