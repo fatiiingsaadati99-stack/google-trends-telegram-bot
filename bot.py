@@ -34,14 +34,19 @@ FEEDS = [
     ("NPR", "https://feeds.npr.org/1001/rss.xml"),
 ]
 SEARCHES = [
-    ("Iran", '(Iran OR Tehran) (government OR economy OR accident OR protest OR earthquake OR internet OR energy) when:24h', "en-US", "US", "US:en"),
-    ("Iran Persian", '(ایران OR تهران) (دولت OR اقتصاد OR حادثه OR اعتراض OR زلزله OR اینترنت OR برق OR تورم) when:24h', "fa", "IR", "IR:fa"),
-    ("World", '(war OR attack OR explosion OR ceasefire OR earthquake OR flood OR election OR sanctions OR crisis) when:24h', "en-US", "US", "US:en"),
-    ("Middle East", '(Gaza OR Israel OR Lebanon OR Syria OR Iraq OR Yemen OR Iran) (war OR attack OR strike OR ceasefire OR explosion OR crisis) when:24h', "en", "AE", "AE:en"),
-    ("Technology", '(artificial intelligence OR technology OR space OR science OR cybersecurity OR internet outage) (launch OR discovery OR announcement OR outage OR breach) when:24h', "en", "US", "US:en"),
-    ("Economy", '(inflation OR oil OR gas OR electricity OR central bank OR economy OR sanctions) when:24h', "en", "GB", "GB:en"),
-    ("Sports", '(football OR tennis OR NBA OR Formula 1) (final OR champion OR transfer OR record OR injury) when:24h', "en", "GB", "GB:en"),
-    ("Culture", '(film OR cinema OR actor OR festival OR music) (announced OR selected OR award OR premiere OR controversy) when:24h', "en", "US", "US:en"),
+    # Iran first: household economy, public benefits and daily-life changes.
+    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR مسکن OR اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Benefits", '(ایران OR ایرانیان) (کالابرگ OR یارانه OR سهام عدالت OR سود سهام عدالت OR وام OR حقوق OR دستمزد OR بازنشستگان OR عیدی OR بیمه) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Daily Life", '(ایران OR تهران) (تعطیلی مدارس OR تعطیلی ادارات OR قطعی برق OR قطعی آب OR قطعی گاز OR قطعی اینترنت OR آلودگی هوا OR سهمیه بنزین OR خدمات عمومی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Work and Society", '(ایران OR کارگران OR بازنشستگان) (افزایش حقوق OR حداقل دستمزد OR استخدام OR تعدیل نیرو OR اعتراض صنفی OR قانون کار OR بیمه تامین اجتماعی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Politics and Public Affairs", '(ایران OR تهران) (دولت OR مجلس OR قانون OR تصمیم جدید OR انتخابات OR وزیر OR سیاست خارجی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran General", '(ایران OR تهران) (حادثه OR زلزله OR سیل OR آتش سوزی OR سلامت OR آموزش OR اینترنت OR برق OR انرژی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran English Coverage", '(Iran OR Tehran) (economy OR currency OR inflation OR subsidy OR pension OR electricity OR internet OR conflict OR government) when:24h', "en-US", "US", "US:en"),
+    ("Middle East and Security", '(Gaza OR Israel OR Lebanon OR Syria OR Iraq OR Yemen OR Iran) (war OR attack OR strike OR ceasefire OR explosion OR crisis OR negotiations) when:24h', "en", "AE", "AE:en"),
+    ("World Major News", '(war OR attack OR explosion OR ceasefire OR earthquake OR flood OR election OR sanctions OR crisis OR disaster) when:24h', "en-US", "US", "US:en"),
+    ("World Economy", '(dollar OR oil prices OR inflation OR interest rates OR central bank OR energy prices OR economy OR sanctions) when:24h', "en", "GB", "GB:en"),
+    ("World Technology", '(artificial intelligence OR technology OR space OR science OR cybersecurity OR internet outage) (launch OR discovery OR announcement OR outage OR breach) when:24h', "en", "US", "US:en"),
+    ("World Sports and Culture", '(football OR tennis OR NBA OR Formula 1 OR film OR cinema OR actor OR festival) (final OR champion OR transfer OR record OR award OR announced) when:24h', "en", "GB", "GB:en"),
 ]
 TRUSTED = (
     "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "dw.com",
@@ -52,7 +57,9 @@ TRUSTED = (
     "irna.ir", "isna.ir", "mehrnews.com", "tasnimnews.com",
     "farsnews.ir", "ilna.ir", "iribnews.ir", "hamshahrionline.ir",
     "khabaronline.ir", "sharghdaily.com", "iranintl.com", "radiofarda.com",
-    "voanews.com",
+    "voanews.com", "eghtesadnews.com", "tejaratnews.com",
+    "eghtesadonline.com", "donya-e-eqtesad.com", "tahlilbazaar.com",
+    "khabarfoori.com", "entekhab.ir", "asriran.com", "isna.ir",
 )
 LOW_VALUE = (
     "birthday", "horoscope", "gossip", "rumor", "rumour", "photo gallery",
@@ -64,7 +71,60 @@ IMAGE_PRIORITY = (
     "election", "president", "government", "sanctions", "crisis", "championship",
     "final", "launch", "breakthrough", "جنگ", "حمله", "انفجار", "زلزله",
     "سیل", "آتش سوزی", "انتخابات", "رئیس جمهور", "بحران", "قهرمانی",
+    "مذاکرات", "درگیری", "حمله هوایی", "زلزله", "آتش سوزی گسترده",
 )
+
+CATEGORY_TERMS = {
+    "حمایت‌های دولتی و معیشت": (
+        "کالابرگ", "یارانه", "سهام عدالت", "سود سهام", "وام", "عیدی",
+        "بازنشستگان", "حقوق", "دستمزد", "کمک معیشتی", "بیمه تامین اجتماعی",
+    ),
+    "اقتصاد و بازار": (
+        "دلار", "نرخ ارز", "قیمت طلا", "سکه", "تورم", "گرانی", "مسکن",
+        "اجاره", "خودرو", "بنزین", "بورس", "بانک مرکزی", "نفت", "نرخ بهره",
+    ),
+    "جنگ و امنیت": (
+        "جنگ", "حمله", "حمله هوایی", "موشک", "درگیری", "آتش بس",
+        "انفجار", "مرز", "امنیت", "غزه", "اسرائیل", "لبنان", "اوکراین",
+    ),
+    "زندگی روزمره": (
+        "تعطیلی مدارس", "تعطیلی ادارات", "قطعی برق", "قطعی آب",
+        "قطعی گاز", "قطعی اینترنت", "آلودگی هوا", "سهمیه بنزین",
+    ),
+    "کار و جامعه": (
+        "کارگران", "حداقل دستمزد", "افزایش حقوق", "استخدام", "تعدیل نیرو",
+        "اعتراض صنفی", "قانون کار", "تامین اجتماعی",
+    ),
+    "سلامت و آموزش": (
+        "بیماری", "سلامت", "دارو", "درمان", "بیمارستان", "مدارس",
+        "دانشگاه", "کنکور", "آموزش",
+    ),
+    "فناوری و علم": (
+        "هوش مصنوعی", "فناوری", "اینترنت", "ماهواره", "فضا", "علمی",
+        "امنیت سایبری", "اختلال اینترنت",
+    ),
+    "ورزش و فرهنگ": (
+        "فوتبال", "والیبال", "بسکتبال", "قهرمانی", "سینما", "فیلم",
+        "هنرمند", "بازیگر", "جشنواره",
+    ),
+}
+
+CATEGORY_HASHTAGS = {
+    "حمایت‌های دولتی و معیشت": "#یارانه #معیشت",
+    "اقتصاد و بازار": "#اقتصاد #بازار",
+    "جنگ و امنیت": "#اخبار_جهان #تحولات_منطقه",
+    "زندگی روزمره": "#زندگی_روزمره #اخبار_ایران",
+    "کار و جامعه": "#کار #مسائل_اجتماعی",
+    "سلامت و آموزش": "#سلامت #آموزش",
+    "فناوری و علم": "#فناوری #علم",
+    "ورزش و فرهنگ": "#ورزش #فرهنگ",
+    "سیاست و جهان": "#سیاست #اخبار_جهان",
+}
+
+PRIORITY_CATEGORIES = {
+    "حمایت‌های دولتی و معیشت", "اقتصاد و بازار", "جنگ و امنیت",
+    "زندگی روزمره", "کار و جامعه",
+}
 
 SESSION = requests.Session()
 retry = Retry(total=3, connect=3, read=2, backoff_factor=0.8,
@@ -266,21 +326,48 @@ def translate(text):
 
 
 def load_state():
+    """Load both the current and legacy published.json formats without losing dedupe history."""
     try:
         data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            return data
+        if not isinstance(data, dict):
+            data = {}
     except (OSError, ValueError):
-        pass
-    return {"published": {}}
+        data = {}
+
+    published = {}
+    legacy_records = {}
+    nested = data.get("published", {})
+    if isinstance(nested, dict):
+        for key, value in nested.items():
+            stamp = value.get("published_at") if isinstance(value, dict) else value
+            if isinstance(stamp, str):
+                published[key] = stamp
+
+    for key, value in data.items():
+        if key == "published":
+            continue
+        if isinstance(value, dict):
+            stamp = value.get("published_at") or value.get("timestamp")
+            if isinstance(stamp, str):
+                published[key] = stamp
+                legacy_records[key] = value
+        elif isinstance(value, str):
+            published[key] = value
+
+    return {"published": published, "_legacy_records": legacy_records}
 
 
 def save_state(state):
+    """Keep legacy metadata while writing the normalized 30-day dedupe index."""
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"published": state.get("published", {})}
+    for key, value in state.get("_legacy_records", {}).items():
+        if key in payload["published"]:
+            payload[key] = value
     fd, temp = tempfile.mkstemp(dir=str(STATE_PATH.parent), prefix="state-", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(state, handle, ensure_ascii=False, indent=2, sort_keys=True)
+            json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
             handle.write("\n")
         os.replace(temp, STATE_PATH)
     finally:
@@ -292,33 +379,67 @@ def article_key(article):
     return hashlib.sha256(norm(article["title"]).encode("utf-8")).hexdigest()
 
 
+def category_for(article):
+    text = norm(article["title"] + " " + article["description"])
+    for category, terms in CATEGORY_TERMS.items():
+        if any(norm(term) in text for term in terms):
+            return category
+    return "سیاست و جهان"
+
+
 def score(article):
     text = norm(article["title"] + " " + article["description"])
-    if any(norm(term) in text for term in LOW_VALUE) or len(norm(article["title"])) < 12:
+    title = norm(article["title"])
+    if any(norm(term) in text for term in LOW_VALUE) or len(title) < 12:
         return -100
     if not trusted_url(article["url"], article["publisher"]):
         return -100
+
+    category = category_for(article)
     points = 3
+    if category in PRIORITY_CATEGORIES:
+        points += 4
+    elif category in ("سلامت و آموزش", "فناوری و علم"):
+        points += 2
+    else:
+        points += 1
     if any(norm(term) in text for term in IMAGE_PRIORITY):
-        points += 2
-    if len(article["description"]) >= 70:
-        points += 2
+        points += 1
+    if len(article["description"]) >= 100:
+        points += 1
     if article["date"]:
         age = max(0, (now_utc() - article["date"]).total_seconds() / 3600)
         points += max(0, 3 - age / 12)
     return points
 
 
-def make_caption(title_fa, detail_fa):
-    title_fa = clean(title_fa)
+def make_caption(title_fa, detail_fa, article, points):
+    """A concise newsroom-style post; no repeated boilerplate lead-ins."""
+    title_fa = clean(title_fa).strip(" -|")
     detail_fa = clean(detail_fa)
-    if len(detail_fa) > 700:
-        detail_fa = detail_fa[:697].rsplit(" ", 1)[0] + "…"
+    category = category_for(article)
+    if not title_fa:
+        title_fa = clean(article["title"])
+    if len(title_fa) > 190:
+        title_fa = title_fa[:187].rsplit(" ", 1)[0] + "…"
+
+    if len(detail_fa) > 620:
+        detail_fa = detail_fa[:617].rsplit(" ", 1)[0] + "…"
     if not detail_fa or norm(detail_fa) == norm(title_fa):
-        detail_fa = "این خبر در رسانه‌های خبری منتشر شده است؛ جزئیات بیشتر در حال پیگیری است."
-    return (f"<b>{html.escape(title_fa)}</b>\n\n"
-            f"{html.escape(detail_fa)}\n\n"
-            f"<i>نبض ترند | @TrendPulseFarsi</i>")
+        # Do not publish a generic filler sentence when the source has no useful detail.
+        detail_fa = ""
+    if detail_fa:
+        detail_fa = re.sub(r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\s*[:：-]\s*", "", detail_fa, flags=re.I)
+    urgency_terms = ("جنگ", "حمله", "انفجار", "زلزله", "آتش سوزی", "فوری", "ترور")
+    is_urgent = any(norm(term) in norm(article["title"]) for term in urgency_terms)
+    lead = "🔴 " if is_urgent and points >= 8 else ""
+    hashtags = CATEGORY_HASHTAGS.get(category, "#اخبار_ایران")
+    parts = [f"{lead}<b>{html.escape(title_fa)}</b>"]
+    if detail_fa:
+        parts.append(html.escape(detail_fa))
+    parts.append(html.escape(hashtags))
+    parts.append("<i>نبض ترند | @TrendPulseFarsi</i>")
+    return "\n\n".join(parts)
 
 
 def telegram_send(token, chat_id, caption, image_url=None):
@@ -366,6 +487,10 @@ def main():
             continue
     published.clear()
     published.update(retained)
+    state["_legacy_records"] = {
+        key: value for key, value in state.get("_legacy_records", {}).items()
+        if key in retained
+    }
 
     candidates = []
     for group in SEARCHES:
@@ -390,8 +515,21 @@ def main():
         key=lambda pair: (pair[0], pair[1]["date"] or datetime.min.replace(tzinfo=timezone.utc)),
         reverse=True,
     )
-    selected = [(points, article) for points, article in ranked if points >= 3][:max_posts]
-    print(f"Candidates: {len(candidates)} | unique: {len(unique)} | selected: {len(selected)}")
+    eligible = [(points, article) for points, article in ranked if points >= 6]
+    selected = []
+    if eligible:
+        selected.append(eligible[0])
+        # Normally publish one item. Add a second or third only when there are
+        # several independently important, fresh stories—not to fill a quota.
+        if max_posts >= 2 and len(eligible) >= 2:
+            p2, a2 = eligible[1]
+            if eligible[0][0] >= 9 and p2 >= 8 and category_for(a2) in PRIORITY_CATEGORIES:
+                selected.append(eligible[1])
+        if max_posts >= 3 and len(eligible) >= 3 and len(selected) >= 2:
+            p3, a3 = eligible[2]
+            if p3 >= 9 and category_for(a3) in PRIORITY_CATEGORIES:
+                selected.append(eligible[2])
+    print(f"Candidates: {len(candidates)} | unique: {len(unique)} | eligible: {len(eligible)} | selected: {len(selected)}")
 
     sent = 0
     for points, article in selected:
@@ -402,10 +540,15 @@ def main():
             title_fa, detail_fa = translated.split("\n\n", 1)
         else:
             title_fa, detail_fa = translated, ""
-        caption = make_caption(title_fa, detail_fa)
+        category = category_for(article)
+        caption = make_caption(title_fa, detail_fa, article, points)
         text_for_image = norm(article["title"] + " " + article["description"])
         image = article["image"] or page_image
-        if not any(norm(term) in text_for_image for term in IMAGE_PRIORITY):
+        image_worthy = (
+            category == "جنگ و امنیت"
+            or any(norm(term) in text_for_image for term in IMAGE_PRIORITY)
+        )
+        if not image_worthy:
             image = None
         try:
             telegram_send(token, chat_id, caption, image)
