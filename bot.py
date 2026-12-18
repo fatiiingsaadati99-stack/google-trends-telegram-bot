@@ -182,8 +182,18 @@ def trusted_url(url, publisher):
     if any(host == d or host.endswith("." + d) for d in TRUSTED):
         return True
     p = norm(publisher)
-    aliases = ("bbc", "deutsche welle", "france 24", "al jazeera",
-               "associated press", "reuters", "iran international")
+    aliases = (
+        "bbc", "deutsche welle", "france 24", "al jazeera",
+        "associated press", "ap news", "reuters", "cnn", "npr", "pbs",
+        "the guardian", "bloomberg", "financial times", "euronews",
+        "iran international", "irna", "خبرگزاری ایرنا", "isna",
+        "خبرگزاری ایسنا", "mehr news", "خبرگزاری مهر", "tasnim",
+        "خبرگزاری تسنیم", "fars news", "خبرگزاری فارس", "ilna",
+        "خبرگزاری ایلنا", "irib", "صدا و سیما", "hamshahri",
+        "همشهری", "khabar online", "خبرآنلاین", "shargh",
+        "روزنامه شرق", "eghtesad news", "اقتصادنیوز",
+        "tejarat news", "تجارت نیوز", "donya e eqtesad",
+    )
     return any(alias in p for alias in aliases)
 
 
