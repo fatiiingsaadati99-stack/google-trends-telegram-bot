@@ -463,12 +463,13 @@ def make_caption(title_fa, detail_fa, article, points):
     if not title_fa:
         title_fa = clean(article["title"])
     if len(title_fa) > 190:
-        title_fa = title_fa[:187].rsplit(" ", 1)[0] + "…"
+        # Shorten long headlines at a word boundary without a dangling ellipsis.
+        title_fa = title_fa[:190].rsplit(" ", 1)[0].rstrip(" ،؛:—-")
 
     if len(detail_fa) > 620:
         # Keep complete sentences; never leave a visibly cut-off ellipsis.
         excerpt = detail_fa[:620]
-        boundaries = [m.end() for m in re.finditer(r"[.!?؟۔](?:[\"'»)]*)?(?:\\s+|$)", excerpt)]
+        boundaries = [m.end() for m in re.finditer(r"[.!?؟۔](?:[\"'»)]*)?(?:\s+|$)", excerpt)]
         if boundaries:
             detail_fa = excerpt[:boundaries[-1]].strip()
         else:
