@@ -481,7 +481,6 @@ def main():
     if not token or not chat_id:
         raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be configured.")
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    max_posts = min(3, max(1, int(os.getenv("MAX_POSTS_PER_RUN", str(config.get("max_posts_per_run", 3)))))
     state = load_state()
     published = state.setdefault("published", {})
     cutoff = now_utc() - timedelta(days=int(config.get("deduplication_days", 30)))
@@ -526,19 +525,9 @@ def main():
         reverse=True,
     )
     eligible = [(points, article) for points, article in ranked if points >= 6]
-    selected = []
-    if eligible:
-        selected.append(eligible[0])
-        # Normally publish one item. Add a second or third only when there are
-        # several independently important, fresh stories—not to fill a quota.
-        if max_posts >= 2 and len(eligible) >= 2:
-            p2, a2 = eligible[1]
-            if eligible[0][0] >= 9 and p2 >= 8 and category_for(a2) in PRIORITY_CATEGORIES:
-                selected.append(eligible[1])
-        if max_posts >= 3 and len(eligible) >= 3 and len(selected) >= 2:
-            p3, a3 = eligible[2]
-            if p3 >= 9 and category_for(a3) in PRIORITY_CATEGORIES:
-                selected.append(eligible[2])
+    # Publish every newly discovered story that passes the editorial filters.
+    # There is no per-run quota or clock-based publishing cadence.
+    selected = eligible
     print(f"Candidates: {len(candidates)} | unique: {len(unique)} | eligible: {len(eligible)} | selected: {len(selected)}")
 
     sent = 0
