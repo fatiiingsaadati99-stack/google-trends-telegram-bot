@@ -473,7 +473,7 @@ def score(article):
 def make_caption(title_fa, detail_fa, article, points):
     """A concise newsroom-style post; no repeated boilerplate lead-ins."""
     title_fa = clean(title_fa).strip(" -|")
-    title_fa = re.sub(r"(?:\\.{2,}|…+)\\s*$", "", title_fa).strip()
+    title_fa = re.sub(r"(?:\.{2,}|…+)\s*$", "", title_fa).strip()
     detail_fa = clean(detail_fa)
     category = category_for(article)
     if not title_fa:
