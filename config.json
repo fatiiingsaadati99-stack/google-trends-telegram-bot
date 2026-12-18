@@ -46,18 +46,5 @@
     }
   ],
   "max_posts_per_run": 3,
-  "deduplication_days": 30,
-  "primary_focus": "Iran",
-  "editorial_style": "natural_conversational_professional",
-  "priority_categories": [
-    "معیشت و حمایت‌های دولتی",
-    "اقتصاد و بازار",
-    "جنگ و امنیت",
-    "زندگی روزمره",
-    "کار و جامعه",
-    "سلامت و آموزش",
-    "فناوری و علم",
-    "ورزش و فرهنگ",
-    "سیاست و جهان"
-  ]
+  "deduplication_days": 30
 }
