@@ -302,7 +302,7 @@ def sanitize_article_text(value):
         return ""
     # Split into sentence-sized units so a UI notice cannot contaminate the story
     # that follows it in the same RSS description.
-    chunks = re.split(r"(?<=[.!?؟۔])\s+|\\n+", value)
+    chunks = re.split(r"(?<=[.!?؟۔])\s+|\n+", value)
     kept = []
     for chunk in chunks:
         chunk = clean(chunk).strip(" \\t-–|")
