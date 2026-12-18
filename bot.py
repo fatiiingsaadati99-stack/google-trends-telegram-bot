@@ -572,11 +572,20 @@ def main():
         if key in retained
     }
     seen_cutoff = current_time - SEEN_RETENTION
-    seen = {
-        key: stamp for key, stamp in seen.items()
-        if isinstance(stamp, str) and
-        (lambda dt: dt >= seen_cutoff)(datetime.fromisoformat(stamp.replace("Z", "+00:00")))
-    }
+    retained_seen = {}
+    for key, stamp in seen.items():
+        if not isinstance(stamp, str):
+            continue
+        try:
+            seen_at = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+            if seen_at.tzinfo is None:
+                seen_at = seen_at.replace(tzinfo=timezone.utc)
+            if seen_at >= seen_cutoff:
+                retained_seen[key] = stamp
+        except ValueError:
+            continue
+    seen = retained_seen
+    state["seen"] = seen
 
     candidates = []
     for group in SEARCHES:
