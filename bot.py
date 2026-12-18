@@ -302,13 +302,13 @@ def sanitize_article_text(value):
         return ""
     # Split into sentence-sized units so a UI notice cannot contaminate the story
     # that follows it in the same RSS description.
-    chunks = re.split(r"(?<=[.!?؟۔])\\s+|\\n+", value)
+    chunks = re.split(r"(?<=[.!?؟۔])\s+|\\n+", value)
     kept = []
     for chunk in chunks:
         chunk = clean(chunk).strip(" \\t-–|")
         if not chunk or UI_NOISE.search(chunk):
             continue
-        if re.search(r"https?://|www\\.", chunk, re.I) and len(chunk) < 100:
+        if re.search(r"https?://|www\.", chunk, re.I) and len(chunk) < 100:
             continue
         kept.append(chunk)
     result = " ".join(kept)
