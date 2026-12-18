@@ -272,6 +272,21 @@ class PageParser(HTMLParser):
             self.current.append(data)
 
 
+def complete_detail(value):
+    """Remove a truncated RSS tail and return only complete sentences."""
+    value = clean(value)
+    if not value:
+        return ""
+    # RSS snippets commonly end with an ellipsis because the feed cuts them off.
+    value = re.sub(r"(?:\.{2,}|…+)\s*$", "", value).strip()
+    if not value:
+        return ""
+    endings = list(re.finditer(r"[.!?؟۔](?:[\"'»)]*)?(?=\s|$)", value))
+    if not endings:
+        return ""
+    return value[:endings[-1].end()].strip()
+
+
 def article_details(url):
     try:
         response = SESSION.get(url, timeout=12)
@@ -573,7 +588,10 @@ def main():
     sent = 0
     for points, article in selected:
         body, page_image = article_details(article["url"])
-        detail_source = body or article["description"]
+        detail_source = complete_detail(body) or complete_detail(article["description"])
+        if len(detail_source) < 70:
+            print("SKIPPED: incomplete or too-short article detail:", article["title"][:120])
+            continue
         translated = translate(article["title"] + ("\n\n" + detail_source if detail_source else ""))
         if "\n\n" in translated:
             title_fa, detail_fa = translated.split("\n\n", 1)
