@@ -45,6 +45,5 @@
       "name_fa": "ترکیه"
     }
   ],
-  "max_posts_per_run": 3,
   "deduplication_days": 30
 }
