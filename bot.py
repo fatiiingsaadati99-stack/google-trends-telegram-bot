@@ -471,7 +471,7 @@ def main():
     if not token or not chat_id:
         raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be configured.")
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    max_posts = min(3, max(1, int(os.getenv("MAX_POSTS_PER_RUN", "3"))))
+    max_posts = min(3, max(1, int(os.getenv("MAX_POSTS_PER_RUN", str(config.get("max_posts_per_run", 3)))))
     state = load_state()
     published = state.setdefault("published", {})
     cutoff = now_utc() - timedelta(days=int(config.get("deduplication_days", 30)))
