@@ -279,9 +279,64 @@ class PageParser(HTMLParser):
             self.current.append(data)
 
 
+
+# Text copied from article pages can contain video-player notices, cookie prompts,
+# advertising/analytics warnings and browser-extension errors. These are never news.
+UI_NOISE = re.compile(
+    r"(?:"
+    r"برای نمایش این محتوا|برای تماشای این محتوا|ردیابی تبلیغات|سنجش مخاطب|"
+    r"افزونه.?های? مرورگر|بارگیری پخش.?کننده|پخش.?کننده ویدیو|"
+    r"to view this content|to watch this content|enable advertising tracking|"
+    r"audience measurement|ad tracking|browser extension|video player|"
+    r"disable.*extension|content is blocked|allow.*cookies|"
+    r"accept all cookies|subscribe to continue|sign in to continue"
+    r")",
+    re.I,
+)
+
+
+def sanitize_article_text(value):
+    """Keep actual editorial sentences; discard page UI, ad and player notices."""
+    value = clean(value)
+    if not value:
+        return ""
+    # Split into sentence-sized units so a UI notice cannot contaminate the story
+    # that follows it in the same RSS description.
+    chunks = re.split(r"(?<=[.!?؟۔])\\s+|\\n+", value)
+    kept = []
+    for chunk in chunks:
+        chunk = clean(chunk).strip(" \\t-–|")
+        if not chunk or UI_NOISE.search(chunk):
+            continue
+        if re.search(r"https?://|www\\.", chunk, re.I) and len(chunk) < 100:
+            continue
+        kept.append(chunk)
+    result = " ".join(kept)
+    # A final guard prevents accidental publication if a notice survived splitting.
+    if UI_NOISE.search(result):
+        return ""
+    return result
+
+
+def has_clear_story(title, detail):
+    """A short item is acceptable when its subject and event are understandable."""
+    text = norm((title or "") + " " + (detail or ""))
+    if len(norm(title)) < 10:
+        return False
+    vague_titles = (
+        "a very cultural christmas", "very cultural christmas",
+        "کریسمس بسیار فرهنگی", "اخبار جدید", "خبر مهم", "latest news",
+        "breaking news", "top stories",
+    )
+    title_norm = norm(title)
+    if any(norm(v) == title_norm for v in vague_titles) and len(norm(detail)) < 25:
+        return False
+    return len(text) >= 18
+
+
 def complete_detail(value):
     """Remove a truncated RSS tail and return only complete sentences."""
-    value = clean(value)
+    value = sanitize_article_text(value)
     if not value:
         return ""
     # RSS snippets commonly end with an ellipsis because the feed cuts them off.
@@ -302,6 +357,8 @@ def article_details(url):
         parser.feed(response.text[:700000])
         description = clean(parser.meta.get("og:description") or parser.meta.get("description") or "")
         body = " ".join(parser.paragraphs[:6])
+        body = sanitize_article_text(body)
+        description = sanitize_article_text(description)
         text = body if len(body) > len(description) else description
         image = parser.meta.get("og:image") or parser.meta.get("twitter:image")
         if image and image.startswith("//"):
@@ -487,7 +544,7 @@ def make_caption(title_fa, detail_fa, article, points):
     """A concise newsroom-style post; no repeated boilerplate lead-ins."""
     title_fa = clean(title_fa).strip(" -|")
     title_fa = re.sub(r"(?:\.{2,}|…+)\s*$", "", title_fa).strip()
-    detail_fa = clean(detail_fa)
+    detail_fa = sanitize_article_text(detail_fa)
     category = category_for(article)
     if not title_fa:
         title_fa = clean(article["title"])
@@ -634,17 +691,20 @@ def main():
     for points, article in selected:
         body, page_image = article_details(article["url"])
         detail_source = complete_detail(body) or complete_detail(article["description"])
-        if len(detail_source) < 70:
+        if not has_clear_story(article["title"], detail_source):
             seen[article_key(article)] = current_time.isoformat()
-            print("SKIPPED: incomplete or too-short article detail:", article["title"][:120])
+            print("SKIPPED: headline and available detail do not explain a clear story:", article["title"][:120])
             continue
         # Translate headline and body separately so the title/body boundary is reliable.
         title_fa = translate(article["title"])
         detail_fa = complete_detail(translate(detail_source))
-        if len(detail_fa) < 50:
-            seen[article_key(article)] = current_time.isoformat()
-            print("SKIPPED: translation did not produce a complete detail:", article["title"][:120])
-            continue
+        if not has_clear_story(title_fa, detail_fa):
+            # A clear translated headline can stand alone; never invent filler text.
+            if not has_clear_story(title_fa, ""):
+                seen[article_key(article)] = current_time.isoformat()
+                print("SKIPPED: translated item remains ambiguous:", article["title"][:120])
+                continue
+            detail_fa = ""
         category = category_for(article)
         caption = make_caption(title_fa, detail_fa, article, points)
         text_for_image = norm(article["title"] + " " + article["description"])
