@@ -473,6 +473,7 @@ def score(article):
 def make_caption(title_fa, detail_fa, article, points):
     """A concise newsroom-style post; no repeated boilerplate lead-ins."""
     title_fa = clean(title_fa).strip(" -|")
+    title_fa = re.sub(r"(?:\\.{2,}|…+)\\s*$", "", title_fa).strip()
     detail_fa = clean(detail_fa)
     category = category_for(article)
     if not title_fa:
@@ -592,11 +593,12 @@ def main():
         if len(detail_source) < 70:
             print("SKIPPED: incomplete or too-short article detail:", article["title"][:120])
             continue
-        translated = translate(article["title"] + ("\n\n" + detail_source if detail_source else ""))
-        if "\n\n" in translated:
-            title_fa, detail_fa = translated.split("\n\n", 1)
-        else:
-            title_fa, detail_fa = translated, ""
+        # Translate headline and body separately so the title/body boundary is reliable.
+        title_fa = translate(article["title"])
+        detail_fa = complete_detail(translate(detail_source))
+        if len(detail_fa) < 50:
+            print("SKIPPED: translation did not produce a complete detail:", article["title"][:120])
+            continue
         category = category_for(article)
         caption = make_caption(title_fa, detail_fa, article, points)
         text_for_image = norm(article["title"] + " " + article["description"])
