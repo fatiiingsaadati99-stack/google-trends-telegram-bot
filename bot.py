@@ -82,14 +82,27 @@ CATEGORY_TERMS = {
     "اقتصاد و بازار": (
         "دلار", "نرخ ارز", "قیمت طلا", "سکه", "تورم", "گرانی", "مسکن",
         "اجاره", "خودرو", "بنزین", "بورس", "بانک مرکزی", "نفت", "نرخ بهره",
+        "inflation", "interest rates", "oil prices", "central bank",
     ),
     "جنگ و امنیت": (
         "جنگ", "حمله", "حمله هوایی", "موشک", "درگیری", "آتش بس",
         "انفجار", "مرز", "امنیت", "غزه", "اسرائیل", "لبنان", "اوکراین",
+        "قایق", "کشتی", "دریای کارائیب", "ارتش آمریکا", "نیروی دریایی",
+        "military", "airstrike", "air strike", "warship", "caribbean",
+        "military strike", "vessel attacked", "boat",
+    ),
+    "جرم و قضایی": (
+        "قتل", "محکوم", "حبس ابد", "دادگاه", "بازداشت", "قاضی", "متهم",
+        "محاکمه", "پلیس", "جرم", "لوئیجی مانژیون", "برایان تامپسون",
+        "murder", "sentenced", "life in prison", "court", "arrest",
+        "detained", "judge", "police", "luigi mangione", "brian thompson",
     ),
     "زندگی روزمره": (
         "تعطیلی مدارس", "تعطیلی ادارات", "قطعی برق", "قطعی آب",
         "قطعی گاز", "قطعی اینترنت", "آلودگی هوا", "سهمیه بنزین",
+        "دوچرخه سوار", "دوچرخه‌سوار", "چراغ قرمز", "ترافیک",
+        "حمل و نقل", "ایمنی جاده", "cycling", "cyclist", "red light",
+        "road safety", "traffic",
     ),
     "کار و جامعه": (
         "کارگران", "حداقل دستمزد", "افزایش حقوق", "استخدام", "تعدیل نیرو",
@@ -105,7 +118,16 @@ CATEGORY_TERMS = {
     ),
     "ورزش و فرهنگ": (
         "فوتبال", "والیبال", "بسکتبال", "قهرمانی", "سینما", "فیلم",
-        "هنرمند", "بازیگر", "جشنواره",
+        "هنرمند", "بازیگر", "جشنواره", "رئال مادرید", "رئال اویلا",
+        "کوپا دل ری", "لالیگا", "لیگ قهرمانان", "جام حذفی",
+        "real madrid", "real avila", "copa del rey", "football",
+        "soccer", "tennis", "nba", "championship", "cup",
+    ),
+    "سیاست و جهان": (
+        "ترامپ", "دونالد ترامپ", "کنگره", "رئیس جمهور", "نخست وزیر",
+        "دولت", "پارلمان", "انتخابات", "وتو", "کوزوو", "سیاست",
+        "trump", "congress", "president", "prime minister", "parliament",
+        "election", "veto", "kosovo", "government",
     ),
 }
 
@@ -113,12 +135,14 @@ CATEGORY_HASHTAGS = {
     "حمایت‌های دولتی و معیشت": "#یارانه #معیشت",
     "اقتصاد و بازار": "#اقتصاد #بازار",
     "جنگ و امنیت": "#اخبار_جهان #تحولات_منطقه",
-    "زندگی روزمره": "#زندگی_روزمره #اخبار_ایران",
+    "جرم و قضایی": "#حوادث #قضایی",
+    "زندگی روزمره": "#زندگی_روزمره #اخبار_اجتماعی",
     "کار و جامعه": "#کار #مسائل_اجتماعی",
     "سلامت و آموزش": "#سلامت #آموزش",
     "فناوری و علم": "#فناوری #علم",
-    "ورزش و فرهنگ": "#ورزش #فرهنگ",
+    "ورزش و فرهنگ": "#ورزش #فوتبال",
     "سیاست و جهان": "#سیاست #اخبار_جهان",
+    "اخبار جهان": "#اخبار_جهان #تحولات_جهان",
 }
 
 PRIORITY_CATEGORIES = {
@@ -394,7 +418,15 @@ def category_for(article):
     for category, terms in CATEGORY_TERMS.items():
         if any(norm(term) in text for term in terms):
             return category
-    return "سیاست و جهان"
+
+    # Use the feed's editorial section as a fallback instead of labelling
+    # every unclassified international story as politics.
+    group = norm(article.get("group", ""))
+    if "sports" in group or "sport" in group or "culture" in group:
+        return "ورزش و فرهنگ"
+    if "business" in group or "economy" in group:
+        return "اقتصاد و بازار"
+    return "اخبار جهان"
 
 
 def score(article):
@@ -434,7 +466,14 @@ def make_caption(title_fa, detail_fa, article, points):
         title_fa = title_fa[:187].rsplit(" ", 1)[0] + "…"
 
     if len(detail_fa) > 620:
-        detail_fa = detail_fa[:617].rsplit(" ", 1)[0] + "…"
+        # Keep complete sentences; never leave a visibly cut-off ellipsis.
+        excerpt = detail_fa[:620]
+        boundaries = [m.end() for m in re.finditer(r"[.!?؟۔](?:[\"'»)]*)?(?:\\s+|$)", excerpt)]
+        if boundaries:
+            detail_fa = excerpt[:boundaries[-1]].strip()
+        else:
+            detail_fa = excerpt.rsplit(" ", 1)[0].rstrip(" ،؛:") + "."
+
     if not detail_fa or norm(detail_fa) == norm(title_fa):
         # Do not publish a generic filler sentence when the source has no useful detail.
         detail_fa = ""
