@@ -784,38 +784,86 @@ def score(article):
 
 
 def make_caption(title_fa, detail_fa, article, points):
-    """A concise newsroom-style post; no repeated boilerplate lead-ins."""
+    """Editorial Persian news layout: clear kicker, strong headline, readable body."""
     title_fa = clean(title_fa).strip(" -|")
     title_fa = re.sub(r"(?:\.{2,}|…+)\s*$", "", title_fa).strip()
     detail_fa = sanitize_article_text(detail_fa)
     category = category_for(article)
     if not title_fa:
         title_fa = clean(article["title"])
-    if len(title_fa) > 190:
-        # Shorten long headlines at a word boundary without a dangling ellipsis.
-        title_fa = title_fa[:190].rsplit(" ", 1)[0].rstrip(" ،؛:—-")
-
-    if len(detail_fa) > 620:
-        # Keep complete sentences; never leave a visibly cut-off ellipsis.
-        excerpt = detail_fa[:620]
-        boundaries = [m.end() for m in re.finditer(r"[.!?؟۔](?:[\"'»)]*)?(?:\s+|$)", excerpt)]
-        if boundaries:
-            detail_fa = excerpt[:boundaries[-1]].strip()
-        else:
-            detail_fa = excerpt.rsplit(" ", 1)[0].rstrip(" ،؛:") + "."
+    if len(title_fa) > 180:
+        title_fa = title_fa[:180].rsplit(" ", 1)[0].rstrip(" ،؛:—-")
 
     if not detail_fa or norm(detail_fa) == norm(title_fa):
-        # Do not publish a generic filler sentence when the source has no useful detail.
         detail_fa = ""
     if detail_fa:
-        detail_fa = re.sub(r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\s*[:：-]\s*", "", detail_fa, flags=re.I)
+        detail_fa = re.sub(
+            r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\s*[:：-]\s*",
+            "", detail_fa, flags=re.I
+        )
+        detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
+
+    # Keep Telegram photo captions comfortably below its 1024-character limit.
+    if len(detail_fa) > 500:
+        excerpt = detail_fa[:500]
+        boundaries = [
+            m.end() for m in re.finditer(
+                r"[.!?؟۔](?:[\"'»)]*)?(?:\s+|$)", excerpt
+            )
+        ]
+        detail_fa = (
+            excerpt[:boundaries[-1]].strip() if boundaries
+            else excerpt.rsplit(" ", 1)[0].rstrip(" ،؛:") + "…"
+        )
+
+    category_icons = {
+        "حمایت‌های دولتی و معیشت": "🧾",
+        "اقتصاد و بازار": "📊",
+        "جنگ و امنیت": "🌍",
+        "جرم و قضایی": "⚖️",
+        "زندگی روزمره": "🏙️",
+        "کار و جامعه": "👥",
+        "سلامت و آموزش": "🏥",
+        "فناوری و علم": "💡",
+        "ورزش و فرهنگ": "🎭",
+        "اخبار جهان": "🌐",
+    }
+    icon = category_icons.get(category, "📰")
+    if is_livelihood_article(article):
+        kicker = "🇮🇷 معیشت و اقتصاد"
+    elif is_iran_article(article):
+        kicker = "🇮🇷 ایران"
+    else:
+        kicker = "🌐 جهان"
+
     urgency_terms = ("جنگ", "حمله", "انفجار", "زلزله", "آتش سوزی", "فوری", "ترور")
-    is_urgent = any(norm(term) in norm(article["title"]) for term in urgency_terms)
-    lead = "🔴 " if is_urgent and points >= 8 else ""
-    hashtags = hashtags_for(article, category)
-    parts = [f"{lead}<b>{html.escape(title_fa)}</b>"]
+    is_urgent = any(contains_term(article.get("title", ""), term) for term in urgency_terms)
+    kicker = ("🔴 خبر فوری  |  " if is_urgent and points >= 8 else icon + " ") + kicker
+    parts = [f"<b>{html.escape(kicker)}</b>", f"<b>{html.escape(title_fa)}</b>"]
+
     if detail_fa:
-        parts.append(html.escape(detail_fa))
+        quote = re.search(r"«([^»]{12,220})»", detail_fa)
+        if quote:
+            before = detail_fa[:quote.start()].strip(" ،؛:—-")
+            quoted = quote.group(1).strip()
+            after = detail_fa[quote.end():].strip(" ،؛:—-")
+            if before:
+                parts.append(html.escape(before))
+            parts.append("💬 <blockquote>" + html.escape(quoted) + "</blockquote>")
+            if after:
+                parts.append(html.escape(after))
+        else:
+            sentences = re.split(r"(?<=[.!?؟۔])\s+", detail_fa)
+            if len(sentences) > 1:
+                parts.append("▪️ " + html.escape(sentences[0]))
+                if len(sentences) > 2:
+                    parts.append("\n".join(html.escape(x) for x in sentences[1:]))
+                else:
+                    parts.append(html.escape(sentences[1]))
+            else:
+                parts.append(html.escape(detail_fa))
+
+    hashtags = hashtags_for(article, category)
     if hashtags:
         parts.append(html.escape(hashtags))
     parts.append("<i>نبض ترند | @TrendPulseFarsi</i>")
