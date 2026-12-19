@@ -167,6 +167,13 @@ def norm(value):
     return re.sub(r"[\W_]+", " ", value, flags=re.UNICODE).strip()
 
 
+def contains_term(text, term):
+    """Match complete normalized terms to avoid accidental substring matches."""
+    haystack = " " + norm(text) + " "
+    needle = " " + norm(term) + " "
+    return needle in haystack
+
+
 def parse_date(value):
     try:
         dt = parsedate_to_datetime(value)
@@ -538,7 +545,7 @@ LIVELIHOOD_TERMS = (
     "housing", "mortgage", "subsidy", "cash transfer", "welfare",
     "pension", "minimum wage", "workers wages", "marriage loan",
     "childbearing loan", "fuel price", "gasoline price", "iranian rial",
-    "rial", "dollar price", "gold price", "social security",
+    "dollar price", "gold price", "social security",
     "electricity bill", "gas bill", "food basket", "household expenses",
 )
 
@@ -558,14 +565,14 @@ def is_iran_article(article):
         "اصفهان", "مشهد", "شیراز", "تبریز", "زنجان", "قم",
         "کرج", "اهواز", "کرمان", "رشت", "یزد", "قزوین",
     )
-    return group.startswith("iran") or any(norm(term) in text for term in iran_markers)
+    return group.startswith("iran") or any(contains_term(text, term) for term in iran_markers)
 
 
 def is_livelihood_article(article):
     if not is_iran_article(article):
         return False
     text = norm(article.get("title", "") + " " + article.get("description", ""))
-    return any(norm(term) in text for term in LIVELIHOOD_TERMS)
+    return any(contains_term(text, term) for term in LIVELIHOOD_TERMS)
 
 
 def select_balanced_articles(eligible, history, limit):
@@ -619,7 +626,7 @@ def hashtags_for(article, category):
     tags = []
 
     def has(*terms):
-        return any(norm(term) in text for term in terms)
+        return any(contains_term(text, term) for term in terms)
 
     if category == "حمایت‌های دولتی و معیشت":
         if has("کالابرگ", "food voucher", "food subsidy"):
@@ -639,7 +646,7 @@ def hashtags_for(article, category):
     elif category == "اقتصاد و بازار":
         if has("قیمت دلار", "نرخ ارز", "exchange rate", "iranian rial", "dollar price"):
             tags.append("#قیمت_دلار")
-        if has("قیمت طلا", "gold price", "gold"):
+        if has("قیمت طلا", "gold price", "gold prices", "gold market"):
             tags.append("#قیمت_طلا")
         if has("مسکن", "اجاره", "housing", "rent", "mortgage"):
             tags.append("#مسکن")
@@ -692,7 +699,7 @@ def hashtags_for(article, category):
         else:
             tags.append("#سلامت")
     elif category == "فناوری و علم":
-        if has("هوش مصنوعی", "artificial intelligence", "ai"):
+        if has("هوش مصنوعی", "artificial intelligence"):
             tags.append("#هوش_مصنوعی")
         elif has("ماهواره", "satellite", "space", "فضا"):
             tags.append("#فضا")
@@ -901,6 +908,14 @@ def main():
             key = article_key(article)
             if key not in selected_keys:
                 seen[key] = current_time.isoformat()
+    recent_mix = mix_history[-20:]
+    mix_total = len(recent_mix)
+    iran_total = sum(1 for item in recent_mix if item.get("iran"))
+    livelihood_total = sum(1 for item in recent_mix if item.get("livelihood"))
+    print(
+        f"MIX STATUS: Iran {iran_total}/{mix_total} | "
+        f"livelihood {livelihood_total}/{mix_total}"
+    )
     print(
         f"Candidates: {len(candidates)} | unique fresh: {len(unique)} | "
         f"eligible: {len(eligible)} | selected: {len(selected)}"
