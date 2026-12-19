@@ -31,6 +31,9 @@ jobs:
       - name: Prepare state directory
         run: mkdir -p data
 
+      - name: Validate Python syntax
+        run: python -m py_compile bot.py
+
       - name: Run publisher
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
