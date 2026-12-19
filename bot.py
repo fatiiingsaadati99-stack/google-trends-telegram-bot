@@ -827,9 +827,9 @@ def make_caption(title_fa, detail_fa, article, points):
         )
         detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
 
-    # Keep Telegram photo captions comfortably below its 1024-character limit.
-    if len(detail_fa) > 500:
-        excerpt = detail_fa[:500]
+    # The full text is sent as a separate Telegram message (4096-character limit).
+    if len(detail_fa) > 2700:
+        excerpt = detail_fa[:2700]
         boundaries = [
             m.end() for m in re.finditer(
                 r"[.!?؟۔](?:[\"'»)]*)?(?:\s+|$)", excerpt
