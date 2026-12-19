@@ -25,13 +25,19 @@ class IranMixTests(unittest.TestCase):
         )
         self.assertEqual([item[1]["title"] for item in selected], [livelihood["title"]])
 
-    def test_world_news_is_blocked_when_iran_mix_is_below_target(self):
+    def test_general_iran_story_is_fallback_when_livelihood_is_missing(self):
         history = [{"iran": False, "livelihood": False} for _ in range(5)]
         iran_general = article("Iran parliament discusses a new national law", "Iran Politics")
         world = article("Major earthquake hits distant country")
         selected = bot.select_balanced_articles(
             [(10, world), (9, iran_general)], history, 2
         )
+        self.assertEqual([item[1]["title"] for item in selected], [iran_general["title"]])
+
+    def test_world_news_stays_blocked_if_no_iran_story_exists(self):
+        history = [{"iran": False, "livelihood": False} for _ in range(5)]
+        world = article("Major earthquake hits distant country")
+        selected = bot.select_balanced_articles([(10, world)], history, 2)
         self.assertEqual(selected, [])
 
     def test_world_news_is_allowed_when_rolling_targets_are_met(self):
@@ -87,6 +93,12 @@ class HashtagTests(unittest.TestCase):
         self.assertIn("#حقوق_کارگران", tags)
         self.assertIn("#ایران", tags)
 
+
+    def test_known_iranian_publisher_is_trusted(self):
+        story = article("Iranian household prices update")
+        story["publisher"] = "Tehran Times"
+        story["url"] = "https://news.google.com/rss/articles/example"
+        self.assertTrue(bot.trusted_url(story["url"], story["publisher"]))
 
 class MatchingTests(unittest.TestCase):
     def test_matching_uses_whole_terms(self):
