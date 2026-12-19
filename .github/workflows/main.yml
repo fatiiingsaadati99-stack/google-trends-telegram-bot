@@ -1,6 +1,11 @@
 name: Trend Pulse News Publisher
 
 on:
+  push:
+    paths:
+      - "bot.py"
+      - "config.json"
+      - ".github/workflows/main.yml"
   workflow_dispatch:
   schedule:
     - cron: "*/5 * * * *"
