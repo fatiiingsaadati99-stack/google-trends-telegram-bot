@@ -131,20 +131,6 @@ CATEGORY_TERMS = {
     ),
 }
 
-CATEGORY_HASHTAGS = {
-    "حمایت‌های دولتی و معیشت": "#یارانه #معیشت",
-    "اقتصاد و بازار": "#اقتصاد #بازار",
-    "جنگ و امنیت": "#اخبار_جهان #تحولات_منطقه",
-    "جرم و قضایی": "#حوادث #قضایی",
-    "زندگی روزمره": "#زندگی_روزمره #اخبار_اجتماعی",
-    "کار و جامعه": "#کار #مسائل_اجتماعی",
-    "سلامت و آموزش": "#سلامت #آموزش",
-    "فناوری و علم": "#فناوری #علم",
-    "ورزش و فرهنگ": "#ورزش #فوتبال",
-    "سیاست و جهان": "#سیاست #اخبار_جهان",
-    "اخبار جهان": "#اخبار_جهان #تحولات_جهان",
-}
-
 PRIORITY_CATEGORIES = {
     "حمایت‌های دولتی و معیشت", "اقتصاد و بازار", "جنگ و امنیت",
     "زندگی روزمره", "کار و جامعه",
@@ -548,17 +534,29 @@ LIVELIHOOD_TERMS = (
     "حداقل دستمزد", "افزایش حقوق", "حقوق بازنشستگان", "مستمری",
     "بیمه تامین اجتماعی", "قبض برق", "قبض گاز", "قیمت بنزین",
     "قیمت دلار", "نرخ ارز", "قیمت طلا",
+    "cost of living", "inflation", "food prices", "meat prices", "rent",
+    "housing", "mortgage", "subsidy", "cash transfer", "welfare",
+    "pension", "minimum wage", "workers wages", "marriage loan",
+    "childbearing loan", "fuel price", "gasoline price", "iranian rial",
+    "rial", "dollar price", "gold price", "social security",
+    "electricity bill", "gas bill", "food basket", "household expenses",
 )
 
 
 def is_iran_article(article):
+    """Classify Iran-related reporting using the search group and story text."""
     group = norm(article.get("group", ""))
     text = norm(article.get("title", "") + " " + article.get("description", ""))
     iran_markers = (
         "ایران", "ایرانی", "تهران", "iran", "tehran", "iranian",
+        "islamic republic", "iranian rial", "iranian government",
+        "iranian parliament", "iranian workers", "iranian pensioners",
         "iran economy", "iran benefits", "iran daily life",
         "iran work and society", "iran politics", "iran general",
-        "iran english coverage",
+        "iran english coverage", "irgc", "سپاه پاسداران",
+        "مسعود پزشکیان", "علی خامنه ای", "خامنه ای",
+        "اصفهان", "مشهد", "شیراز", "تبریز", "زنجان", "قم",
+        "کرج", "اهواز", "کرمان", "رشت", "یزد", "قزوین",
     )
     return group.startswith("iran") or any(norm(term) in text for term in iran_markers)
 
@@ -571,29 +569,34 @@ def is_livelihood_article(article):
 
 
 def select_balanced_articles(eligible, history, limit):
-    """Aim for 80% Iran coverage, with 40% of all posts on Iranian livelihoods."""
-    recent = history[-20:]
+    """Enforce a rolling mix: at least 80% Iran and 40% Iranian livelihoods."""
     pool = list(eligible)
     chosen = []
     chosen_flags = []
 
     while pool and len(chosen) < limit:
-        prior = recent + chosen_flags
-        next_total = len(prior) + 1
+        prior = (history[-20:] + chosen_flags)[-20:]
+        window_size = min(20, len(prior) + 1)
+        target_iran = int(window_size * 0.80 + 0.999999)
+        target_livelihood = int(window_size * 0.40 + 0.999999)
         iran_count = sum(1 for item in prior if item.get("iran"))
         livelihood_count = sum(1 for item in prior if item.get("livelihood"))
 
-        need_livelihood = livelihood_count < (next_total * 0.40)
-        need_iran = iran_count < (next_total * 0.80)
+        need_livelihood = livelihood_count < target_livelihood
+        need_iran = iran_count < target_iran
 
         livelihood_pool = [pair for pair in pool if is_livelihood_article(pair[1])]
         iran_pool = [pair for pair in pool if is_iran_article(pair[1])]
 
-        if need_livelihood and livelihood_pool:
+        if need_livelihood:
+            if not livelihood_pool:
+                print("MIX HOLD: waiting for a qualifying Iranian livelihood story; no substitute world post.")
+                break
             selected = livelihood_pool[0]
-        elif need_iran and iran_pool:
-            selected = iran_pool[0]
-        elif need_livelihood and need_iran and iran_pool:
+        elif need_iran:
+            if not iran_pool:
+                print("MIX HOLD: Iran share is below target; non-Iran stories are blocked.")
+                break
             selected = iran_pool[0]
         else:
             selected = pool[0]
@@ -607,6 +610,118 @@ def select_balanced_articles(eligible, history, limit):
         pool.remove(selected)
 
     return chosen
+
+
+def hashtags_for(article, category):
+    """Generate only topic-specific hashtags supported by the story text."""
+    text = norm(article.get("title", "") + " " + article.get("description", ""))
+    iran = is_iran_article(article)
+    tags = []
+
+    def has(*terms):
+        return any(norm(term) in text for term in terms)
+
+    if category == "حمایت‌های دولتی و معیشت":
+        if has("کالابرگ", "food voucher", "food subsidy"):
+            tags.append("#کالابرگ")
+        elif has("یارانه", "subsidy", "cash transfer", "welfare"):
+            tags.append("#یارانه")
+        elif has("وام", "loan", "mortgage"):
+            tags.append("#وام")
+        elif has("بازنشست", "pension"):
+            tags.append("#بازنشستگان")
+        elif has("حقوق کارگران", "حداقل دستمزد", "minimum wage", "workers wages"):
+            tags.append("#حقوق_کارگران")
+        elif has("بیمه تامین اجتماعی", "social security"):
+            tags.append("#تامین_اجتماعی")
+        else:
+            tags.append("#معیشت")
+    elif category == "اقتصاد و بازار":
+        if has("قیمت دلار", "نرخ ارز", "exchange rate", "iranian rial", "dollar price"):
+            tags.append("#قیمت_دلار")
+        if has("قیمت طلا", "gold price", "gold"):
+            tags.append("#قیمت_طلا")
+        if has("مسکن", "اجاره", "housing", "rent", "mortgage"):
+            tags.append("#مسکن")
+        if has("تورم", "گرانی", "inflation", "cost of living", "food prices"):
+            tags.append("#تورم")
+        if has("بورس", "stock market", "stocks"):
+            tags.append("#بورس")
+        if not tags:
+            tags.append("#اقتصاد")
+    elif category == "جنگ و امنیت":
+        tags.append("#جنگ_و_درگیری")
+        if has("غزه", "gaza"):
+            tags.append("#غزه")
+        elif has("لبنان", "lebanon"):
+            tags.append("#لبنان")
+        elif has("اوکراین", "ukraine"):
+            tags.append("#اوکراین")
+        elif has("اسرائیل", "israel"):
+            tags.append("#اسرائیل")
+        elif has("ایران", "iran"):
+            tags.append("#ایران")
+    elif category == "جرم و قضایی":
+        if has("دادگاه", "court", "judge", "محاکمه", "قاضی"):
+            tags.append("#دادگاه")
+        elif has("بازداشت", "arrest", "detained"):
+            tags.append("#بازداشت")
+        else:
+            tags.append("#حوادث")
+    elif category == "زندگی روزمره":
+        if has("قطعی برق", "power outage", "electricity outage"):
+            tags.append("#قطعی_برق")
+        elif has("قطعی آب", "water outage"):
+            tags.append("#قطعی_آب")
+        elif has("آلودگی هوا", "air pollution"):
+            tags.append("#آلودگی_هوا")
+        elif has("تعطیلی مدارس", "school closure"):
+            tags.append("#تعطیلی_مدارس")
+        else:
+            tags.append("#اخبار_اجتماعی")
+    elif category == "کار و جامعه":
+        if has("کارگران", "workers", "minimum wage", "حداقل دستمزد"):
+            tags.append("#کارگران")
+        elif has("بازنشست", "pension"):
+            tags.append("#بازنشستگان")
+        else:
+            tags.append("#مسائل_اجتماعی")
+    elif category == "سلامت و آموزش":
+        if has("دانشگاه", "university", "مدارس", "school", "آموزش", "education"):
+            tags.append("#آموزش")
+        else:
+            tags.append("#سلامت")
+    elif category == "فناوری و علم":
+        if has("هوش مصنوعی", "artificial intelligence", "ai"):
+            tags.append("#هوش_مصنوعی")
+        elif has("ماهواره", "satellite", "space", "فضا"):
+            tags.append("#فضا")
+        elif has("امنیت سایبری", "cybersecurity"):
+            tags.append("#امنیت_سایبری")
+        else:
+            tags.append("#فناوری")
+    elif category == "ورزش و فرهنگ":
+        if has("فوتبال", "football", "soccer"):
+            tags.append("#فوتبال")
+        elif has("تنیس", "tennis"):
+            tags.append("#تنیس")
+        elif has("بسکتبال", "basketball", "nba"):
+            tags.append("#بسکتبال")
+        elif has("سینما", "cinema", "film", "movie", "بازیگر", "actor"):
+            tags.append("#سینما")
+        elif has("جشنواره", "festival"):
+            tags.append("#جشنواره")
+        else:
+            tags.append("#ورزش_و_فرهنگ")
+    elif category == "سیاست و جهان":
+        tags.append("#سیاست_ایران" if iran else "#سیاست_جهان")
+    elif category == "اخبار جهان":
+        tags.append("#ایران" if iran else "#اخبار_جهان")
+
+    if iran and category not in ("جنگ و امنیت", "سیاست و جهان", "اخبار جهان"):
+        if "#ایران" not in tags:
+            tags.append("#ایران")
+    return " ".join(tags[:2])
 
 
 def score(article):
@@ -625,6 +740,10 @@ def score(article):
         points += 2
     else:
         points += 1
+    if is_livelihood_article(article):
+        points += 3
+    elif is_iran_article(article):
+        points += 2
     if any(norm(term) in text for term in IMAGE_PRIORITY):
         points += 1
     if len(article["description"]) >= 100:
@@ -664,11 +783,12 @@ def make_caption(title_fa, detail_fa, article, points):
     urgency_terms = ("جنگ", "حمله", "انفجار", "زلزله", "آتش سوزی", "فوری", "ترور")
     is_urgent = any(norm(term) in norm(article["title"]) for term in urgency_terms)
     lead = "🔴 " if is_urgent and points >= 8 else ""
-    hashtags = CATEGORY_HASHTAGS.get(category, "#اخبار_ایران")
+    hashtags = hashtags_for(article, category)
     parts = [f"{lead}<b>{html.escape(title_fa)}</b>"]
     if detail_fa:
         parts.append(html.escape(detail_fa))
-    parts.append(html.escape(hashtags))
+    if hashtags:
+        parts.append(html.escape(hashtags))
     parts.append("<i>نبض ترند | @TrendPulseFarsi</i>")
     return "\n\n".join(parts)
 
@@ -775,10 +895,12 @@ def main():
     mix_history = state.setdefault("mix_history", [])
     selected = select_balanced_articles(eligible, mix_history, MAX_POSTS_PER_RUN)
     selected_keys = {article_key(article) for _, article in selected}
-    for _, article in ranked:
-        key = article_key(article)
-        if key not in selected_keys:
-            seen[key] = current_time.isoformat()
+    # Keep fresh candidates available when the Iran/livelihood quota blocks publication.
+    if len(selected) >= MAX_POSTS_PER_RUN:
+        for _, article in ranked:
+            key = article_key(article)
+            if key not in selected_keys:
+                seen[key] = current_time.isoformat()
     print(
         f"Candidates: {len(candidates)} | unique fresh: {len(unique)} | "
         f"eligible: {len(eligible)} | selected: {len(selected)}"
