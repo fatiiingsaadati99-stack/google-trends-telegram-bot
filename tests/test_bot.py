@@ -95,5 +95,30 @@ class MatchingTests(unittest.TestCase):
         self.assertTrue(bot.contains_term("Iranian food prices rise", "food prices"))
 
 
+class EditorialFormatTests(unittest.TestCase):
+    def test_caption_has_editorial_kicker_and_bold_headline(self):
+        story = article("قیمت برنج در ایران افزایش یافت", "Iran Economy")
+        caption = bot.make_caption(
+            "قیمت برنج افزایش یافت",
+            "قیمت برنج در بازار افزایش پیدا کرده است.",
+            story,
+            9,
+        )
+        self.assertIn("<b>🇮🇷 معیشت و اقتصاد</b>", caption)
+        self.assertIn("<b>قیمت برنج افزایش یافت</b>", caption)
+        self.assertIn("▪️", caption)
+
+    def test_caption_separates_only_an_existing_direct_quote(self):
+        story = article("اظهارنظر مقام ایرانی", "Iran Politics")
+        caption = bot.make_caption(
+            "اظهارنظر مقام ایرانی",
+            "او گفت: «این یک نقل قول دقیق و قابل استناد است» و توضیح داد.",
+            story,
+            9,
+        )
+        self.assertIn("<blockquote>", caption)
+        self.assertIn("این یک نقل قول دقیق و قابل استناد است", caption)
+
+
 if __name__ == "__main__":
     unittest.main()
