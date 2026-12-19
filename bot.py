@@ -579,7 +579,25 @@ def is_iran_article(article):
         "کرج", "karaj", "اهواز", "ahvaz", "کرمان", "kerman",
         "رشت", "rasht", "یزد", "yazd", "قزوین", "qazvin",
     )
-    return group.startswith("iran") or any(contains_term(text, term) for term in iran_markers)
+    # A Persian/Iranian publisher or an Iran-focused search feed does not
+    # turn every foreign event into an Iranian story (e.g. Yemen/Lebanon).
+    foreign_focus = (
+        "یمن", "یمنی", "صنعا", "الحدیده", "لبنان", "بیروت", "غزه",
+        "فلسطین", "اسرائیل", "اوکراین", "روسیه", "سوریه", "عراق",
+        "ترکیه", "آمریکا", "ایالات متحده", "اروپا",
+        "yemen", "sanaa", "hodeidah", "lebanon", "beirut", "gaza",
+        "palestine", "israel", "ukraine", "russia", "syria", "iraq",
+        "turkey", "united states", "europe",
+    )
+    title = norm(article.get("title", ""))
+    explicit_iran_in_title = any(contains_term(title, term) for term in iran_markers)
+    explicit_iran_in_text = any(contains_term(text, term) for term in iran_markers)
+    foreign_story = any(contains_term(title, term) for term in foreign_focus)
+    if foreign_story and not explicit_iran_in_title:
+        return False
+    return explicit_iran_in_title or (
+        group.startswith("iran") and not foreign_story
+    ) or explicit_iran_in_text
 
 
 def is_livelihood_article(article):
@@ -879,18 +897,28 @@ def make_caption(title_fa, detail_fa, article, points):
 
 def telegram_send(token, chat_id, caption, image_url=None):
     base = f"https://api.telegram.org/bot{token}/"
+    message_text = caption
     if image_url:
         try:
-            # Image first, full editorial text as a separate message second.
+            # Pair the image with the headline in one Telegram post.
+            # Continue the article below only when the body exceeds caption limits.
+            blocks = caption.split("\\n\\n")
+            photo_caption = "\\n\\n".join(blocks[:2])
+            remainder = "\\n\\n".join(blocks[2:]).strip()
             response = SESSION.post(base + "sendPhoto", data={
                 "chat_id": chat_id, "photo": image_url,
+                "caption": photo_caption, "parse_mode": "HTML",
             }, timeout=30)
-            if not (response.ok and response.json().get("ok")):
-                print("INFO: photo send failed; sending text only:", response.text[:250])
+            if response.ok and response.json().get("ok"):
+                if not remainder:
+                    return True
+                message_text = remainder
+            else:
+                print("INFO: photo send failed; sending full text:", response.text[:250])
         except Exception as exc:
-            print("INFO: photo send exception; sending text only:", exc)
+            print("INFO: photo send exception; sending full text:", exc)
     response = SESSION.post(base + "sendMessage", data={
-        "chat_id": chat_id, "text": caption, "parse_mode": "HTML",
+        "chat_id": chat_id, "text": message_text, "parse_mode": "HTML",
         "disable_web_page_preview": "true",
     }, timeout=30)
     response.raise_for_status()
