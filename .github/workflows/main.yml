@@ -5,6 +5,7 @@ on:
     paths:
       - "bot.py"
       - "config.json"
+      - "tests/**"
       - ".github/workflows/main.yml"
   workflow_dispatch:
   schedule:
@@ -38,6 +39,9 @@ jobs:
 
       - name: Validate Python syntax
         run: python -m py_compile bot.py
+
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
 
       - name: Run publisher
         env:
