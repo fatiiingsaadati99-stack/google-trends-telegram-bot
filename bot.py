@@ -224,6 +224,12 @@ def trusted_url(url, publisher):
         "همشهری", "khabar online", "خبرآنلاین", "shargh",
         "روزنامه شرق", "eghtesad news", "اقتصادنیوز",
         "tejarat news", "تجارت نیوز", "donya e eqtesad",
+        "tehran times", "press tv", "iran wire", "iranwire",
+        "iran front page", "financial tribune", "radio free europe",
+        "rferl", "middle east eye", "middle east monitor",
+        "the new arab", "the national", "خبرگزاری دانشجو",
+        "خبرگزاری دانشجویان ایران", "تابناک", "فرارو",
+        "اقتصاد آنلاین", "روزنامه هم میهن", "هم میهن",
     )
     return any(alias in p for alias in aliases)
 
@@ -609,16 +615,19 @@ def select_balanced_articles(eligible, history, limit):
         livelihood_pool = [pair for pair in pool if is_livelihood_article(pair[1])]
         iran_pool = [pair for pair in pool if is_iran_article(pair[1])]
 
-        if need_livelihood:
-            if not livelihood_pool:
-                print("MIX HOLD: waiting for a qualifying Iranian livelihood story; no substitute world post.")
-                break
+        if need_livelihood and livelihood_pool:
+            # Prefer a household-economy story whenever one is available.
             selected = livelihood_pool[0]
-        elif need_iran:
-            if not iran_pool:
-                print("MIX HOLD: Iran share is below target; non-Iran stories are blocked.")
-                break
+        elif need_iran and iran_pool:
+            # A general Iranian public-interest story is a valid fallback
+            # when no qualifying livelihood report is available. Never use
+            # a world story to fill an Iran quota.
             selected = iran_pool[0]
+            if need_livelihood:
+                print("MIX NOTE: no qualifying livelihood story in this batch; using an eligible Iranian public-interest story.")
+        elif need_iran:
+            print("MIX HOLD: Iran share is below target and no eligible Iranian story is available; world stories remain blocked.")
+            break
         else:
             selected = pool[0]
 
@@ -966,6 +975,19 @@ def main():
         reverse=True,
     )
     eligible = [(points, article) for points, article in ranked if points >= MIN_PUBLISH_SCORE]
+    rejected = [article for points, article in ranked if points < MIN_PUBLISH_SCORE]
+    reject_short = sum(1 for article in rejected if len(norm(article.get("title", ""))) < 12)
+    reject_low_value = sum(
+        1 for article in rejected
+        if any(norm(term) in norm(article.get("title", "") + " " + article.get("description", ""))
+               for term in LOW_VALUE)
+    )
+    reject_untrusted = sum(1 for article in rejected if not trusted_url(article["url"], article["publisher"]))
+    print(
+        f"SCORE FILTER: below threshold {len(rejected)} | "
+        f"short title {reject_short} | low-value {reject_low_value} | "
+        f"untrusted publisher {reject_untrusted}"
+    )
     # Enforce the rolling mix: at least 80% Iran and 40% of all posts
     # on Iranian livelihoods. Unselected items are only marked seen after
     # the per-run publishing limit is filled; quota-blocked items stay eligible.
