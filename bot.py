@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 STATE_PATH = ROOT / "data" / "published.json"
 GOOGLE_NEWS = "https://news.google.com/rss/search"
-TRANSLATE = "https://translate.googleapis.com/translate_a/single"
 
 # Native Persian-language editorial feeds; English copy is never machine-translated.
 FEEDS = [
@@ -437,23 +436,6 @@ def fetch_direct():
             print("INFO: Persian RSS unavailable", publisher, exc)
     print("PERSIAN RSS: accepted", len(articles), "native-Persian items")
     return articles
-
-
-def translate(text):
-    text = clean(text)
-    if not text:
-        return ""
-    try:
-        response = SESSION.get(TRANSLATE, params={
-            "client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": text[:2800]
-        }, timeout=15)
-        response.raise_for_status()
-        data = response.json()
-        return "".join(part[0] for part in data[0] if part and part[0]).strip()
-    except Exception as exc:
-        print("INFO: translation unavailable:", exc)
-        # Never fall back to the original English text for a Persian channel.
-        return ""
 
 
 def is_readable_persian(value, min_persian=0.35):
