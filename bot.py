@@ -435,7 +435,19 @@ def translate(text):
         return "".join(part[0] for part in data[0] if part and part[0]).strip()
     except Exception as exc:
         print("INFO: translation unavailable:", exc)
-        return text
+        # Never fall back to the original English text for a Persian channel.
+        return ""
+
+
+def is_readable_persian(value, min_persian=0.35):
+    """Reject untranslated English or text with too little Persian script."""
+    value = clean(value)
+    letters = [ch for ch in value if ch.isalpha()]
+    if len(letters) < 4:
+        return False
+    persian = sum(1 for ch in letters if "\\u0600" <= ch <= "\\u06FF")
+    latin = sum(1 for ch in letters if ("a" <= ch.lower() <= "z"))
+    return persian >= 4 and persian / len(letters) >= min_persian and persian > latin
 
 
 def load_state():
@@ -697,7 +709,17 @@ def main():
             continue
         # Translate headline and body separately so the title/body boundary is reliable.
         title_fa = translate(article["title"])
-        detail_fa = complete_detail(translate(detail_source))
+        # A headline must genuinely be in Persian. If translation failed or
+        # returned the English source unchanged, skip the story completely.
+        if not is_readable_persian(title_fa, min_persian=0.40):
+            seen[article_key(article)] = current_time.isoformat()
+            print("SKIPPED: headline is not readable Persian:", article["title"][:120])
+            continue
+
+        translated_detail = translate(detail_source) if detail_source else ""
+        detail_fa = complete_detail(translated_detail) if is_readable_persian(
+            translated_detail, min_persian=0.40
+        ) else ""
         if not has_clear_story(title_fa, detail_fa):
             # A clear translated headline can stand alone; never invent filler text.
             if not has_clear_story(title_fa, ""):
