@@ -595,10 +595,13 @@ def select_balanced_articles(eligible, history, limit):
     while pool and len(chosen) < limit:
         prior = (history[-20:] + chosen_flags)[-20:]
         window_size = min(20, len(prior) + 1)
+        # Reserve the slot for the next post first: if the rolling window is
+        # already full, the oldest record will leave before this post enters.
+        base_window = prior[-19:] if len(prior) >= 20 else prior
         target_iran = int(window_size * 0.80 + 0.999999)
         target_livelihood = int(window_size * 0.40 + 0.999999)
-        iran_count = sum(1 for item in prior if item.get("iran"))
-        livelihood_count = sum(1 for item in prior if item.get("livelihood"))
+        iran_count = sum(1 for item in base_window if item.get("iran"))
+        livelihood_count = sum(1 for item in base_window if item.get("livelihood"))
 
         need_livelihood = livelihood_count < target_livelihood
         need_iran = iran_count < target_iran
