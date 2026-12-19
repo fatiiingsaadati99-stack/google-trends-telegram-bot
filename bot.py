@@ -25,13 +25,16 @@ STATE_PATH = ROOT / "data" / "published.json"
 GOOGLE_NEWS = "https://news.google.com/rss/search"
 TRANSLATE = "https://translate.googleapis.com/translate_a/single"
 
+# Native Persian-language editorial feeds; English copy is never machine-translated.
 FEEDS = [
-    ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml"),
-    ("BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
-    ("DW World", "https://rss.dw.com/rdf/rss-en-world"),
-    ("France 24", "https://www.france24.com/en/rss"),
-    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
-    ("NPR", "https://feeds.npr.org/1001/rss.xml"),
+    ("IRNA", "https://www.irna.ir/rss", "Persian News"),
+    ("ISNA", "https://www.isna.ir/rss", "Persian News"),
+    ("Mehr News", "https://www.mehrnews.com/rss", "Persian News"),
+    ("Khabar Online", "https://www.khabaronline.ir/rss", "Persian News"),
+    ("YJC", "https://www.yjc.ir/fa/rss/allnews", "Persian News"),
+    ("Tabnak", "https://www.tabnak.ir/fa/rss/allnews", "Persian News"),
+    ("Asr Iran", "https://www.asriran.com/fa/rss/allnews", "Persian News"),
+    ("BBC Persian", "https://feeds.bbci.co.uk/persian/rss.xml", "Persian News"),
 ]
 SEARCHES = [
     # Iran first: household economy, public benefits and daily-life changes.
@@ -54,7 +57,7 @@ TRUSTED = (
     "pbs.org", "cnn.com", "nytimes.com", "washingtonpost.com",
     "abc.net.au", "thehindu.com", "indianexpress.com", "japantimes.co.jp",
     "cbc.ca", "euronews.com", "bloomberg.com", "ft.com",
-    "irna.ir", "isna.ir", "mehrnews.com", "tasnimnews.com",
+    "irna.ir", "isna.ir", "mehrnews.com", "tasnimnews.com", "yjc.ir", "tabnak.ir", "asriran.com",
     "farsnews.ir", "ilna.ir", "iribnews.ir", "hamshahrionline.ir",
     "khabaronline.ir", "sharghdaily.com", "iranintl.com", "radiofarda.com",
     "voanews.com", "eghtesadnews.com", "tejaratnews.com",
@@ -409,12 +412,12 @@ def fetch_google(group):
 
 def fetch_direct():
     articles = []
-    for publisher, url in FEEDS:
+    for publisher, url, group in FEEDS:
         try:
             response = SESSION.get(url, timeout=15)
             response.raise_for_status()
             root = ET.fromstring(response.content)
-            for item in root.findall(".//item")[:20]:
+            for item in root.findall(".//item")[:30]:
                 title = clean(xml_text(item, "title"))
                 link = clean(xml_text(item, "link"))
                 if not title or not link:
@@ -422,13 +425,17 @@ def fetch_direct():
                 pubdate = parse_date(xml_text(item, "pubDate"))
                 if pubdate and now_utc() - pubdate > timedelta(hours=36):
                     continue
+                description = sanitize_article_text(xml_text(item, "description"))
+                if not is_readable_persian(title, min_persian=0.50):
+                    continue
                 articles.append({
-                    "title": title, "description": clean(xml_text(item, "description")),
+                    "title": title, "description": description,
                     "url": link, "date": pubdate, "publisher": publisher,
-                    "image": image_from_rss(item), "group": "خبرگزاری مستقیم",
+                    "image": image_from_rss(item), "group": group,
                 })
         except Exception as exc:
-            print("INFO: RSS unavailable", publisher, exc)
+            print("INFO: Persian RSS unavailable", publisher, exc)
+    print("PERSIAN RSS: accepted", len(articles), "native-Persian items")
     return articles
 
 
@@ -892,15 +899,14 @@ def telegram_send(token, chat_id, caption, image_url=None):
     base = f"https://api.telegram.org/bot{token}/"
     if image_url:
         try:
+            # Image first, full editorial text as a separate message second.
             response = SESSION.post(base + "sendPhoto", data={
-                "chat_id": chat_id, "photo": image_url, "caption": caption,
-                "parse_mode": "HTML",
+                "chat_id": chat_id, "photo": image_url,
             }, timeout=30)
-            if response.ok and response.json().get("ok"):
-                return True
-            print("INFO: photo send failed; trying text:", response.text[:250])
+            if not (response.ok and response.json().get("ok")):
+                print("INFO: photo send failed; sending text only:", response.text[:250])
         except Exception as exc:
-            print("INFO: photo send exception; trying text:", exc)
+            print("INFO: photo send exception; sending text only:", exc)
     response = SESSION.post(base + "sendMessage", data={
         "chat_id": chat_id, "text": caption, "parse_mode": "HTML",
         "disable_web_page_preview": "true",
@@ -976,7 +982,9 @@ def main():
             continue
         old = unique.get(key)
         if old is None or len(article["description"]) > len(old["description"]):
-            unique[key] = article
+            if not is_readable_persian(article.get("title", ""), min_persian=0.50):
+            continue
+        unique[key] = article
 
     ranked = sorted(
         ((score(article), article) for article in unique.values()),
@@ -1030,18 +1038,15 @@ def main():
             seen[article_key(article)] = current_time.isoformat()
             print("SKIPPED: headline and available detail do not explain a clear story:", article["title"][:120])
             continue
-        # Translate headline and body separately so the title/body boundary is reliable.
-        title_fa = translate(article["title"])
-        # A headline must genuinely be in Persian. If translation failed or
-        # returned the English source unchanged, skip the story completely.
-        if not is_readable_persian(title_fa, min_persian=0.40):
+        # Use native Persian editorial copy only. Never publish machine translation.
+        title_fa = clean(article["title"])
+        if not is_readable_persian(title_fa, min_persian=0.50):
             seen[article_key(article)] = current_time.isoformat()
-            print("SKIPPED: headline is not readable Persian:", article["title"][:120])
+            print("SKIPPED: source headline is not readable Persian:", article["title"][:120])
             continue
 
-        translated_detail = translate(detail_source) if detail_source else ""
-        detail_fa = complete_detail(translated_detail) if is_readable_persian(
-            translated_detail, min_persian=0.40
+        detail_fa = complete_detail(detail_source) if detail_source and is_readable_persian(
+            detail_source, min_persian=0.50
         ) else ""
         if not has_clear_story(title_fa, detail_fa):
             # A clear translated headline can stand alone; never invent filler text.
