@@ -79,6 +79,7 @@ CATEGORY_TERMS = {
         "کالابرگ", "یارانه", "سهام عدالت", "سود سهام", "وام", "عیدی",
         "بازنشستگان", "حقوق", "دستمزد", "کمک معیشتی", "بیمه تامین اجتماعی",
         "بن کارگری", "حق مسکن", "حق اولاد", "پایه سنوات", "عیدی کارگران",
+        "loan", "subsidy", "pension", "minimum wage", "social security", "welfare",
     ),
     "اقتصاد و بازار": (
         "دلار", "نرخ ارز", "قیمت طلا", "سکه", "تورم", "گرانی", "مسکن",
@@ -86,6 +87,9 @@ CATEGORY_TERMS = {
         "برنج", "روغن", "شکر", "حبوبات", "تخم مرغ", "قیمت مواد غذایی",
         "فولاد", "ذوب آهن",
         "inflation", "interest rates", "oil prices", "central bank",
+        "food prices", "cost of living", "exchange rate", "gold price",
+        "housing", "rent", "mortgage", "fuel price", "gasoline price",
+        "stock market", "steel production",
     ),
     "جنگ و امنیت": (
         "جنگ", "حمله", "حمله هوایی", "موشک", "درگیری", "آتش بس",
