@@ -980,11 +980,11 @@ def main():
             continue
         if article_date > current_time + timedelta(hours=2):
             continue
+        if not is_readable_persian(article.get("title", ""), min_persian=0.50):
+            continue
         old = unique.get(key)
         if old is None or len(article["description"]) > len(old["description"]):
-            if not is_readable_persian(article.get("title", ""), min_persian=0.50):
-            continue
-        unique[key] = article
+            unique[key] = article
 
     ranked = sorted(
         ((score(article), article) for article in unique.values()),
