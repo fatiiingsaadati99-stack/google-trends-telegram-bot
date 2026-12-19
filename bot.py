@@ -35,12 +35,12 @@ FEEDS = [
 ]
 SEARCHES = [
     # Iran first: household economy, public benefits and daily-life changes.
-    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR قیمت کالا OR قیمت مواد غذایی OR قیمت گوشت OR مرغ OR لبنیات OR نان OR مسکن OR اجاره OR اجاره بها OR رهن و اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR قیمت کالا OR قیمت مواد غذایی OR قیمت گوشت OR مرغ OR لبنیات OR نان OR تخم مرغ OR برنج OR روغن OR شکر OR حبوبات OR دارو OR مسکن OR اجاره OR اجاره بها OR رهن و اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی OR فولاد OR ذوب آهن) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Benefits", '(ایران OR ایرانیان) (کالابرگ OR سبد کالا OR بسته معیشتی OR یارانه OR سهام عدالت OR سود سهام عدالت OR ثبت نام وام OR وام ازدواج OR وام فرزندآوری OR وام مسکن OR وام ودیعه مسکن OR نهضت ملی مسکن OR مسکن ملی OR حقوق OR دستمزد OR بازنشستگان OR عیدی OR بیمه) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Daily Life", '(ایران OR تهران) (تعطیلی مدارس OR تعطیلی ادارات OR قطعی برق OR قطعی آب OR قطعی گاز OR قطعی اینترنت OR آلودگی هوا OR سهمیه بنزین OR خدمات عمومی) when:24h', "fa", "IR", "IR:fa"),
-    ("Iran Work and Society", '(ایران OR کارگران OR بازنشستگان) (افزایش حقوق OR حداقل دستمزد OR حقوق کارگران OR استخدام OR تعدیل نیرو OR اعتراض صنفی OR قانون کار OR بیمه تامین اجتماعی OR مستمری بازنشستگان) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Work and Society", '(ایران OR کارگران OR بازنشستگان) (افزایش حقوق OR حداقل دستمزد OR حقوق کارگران OR بن کارگری OR حق مسکن OR حق اولاد OR پایه سنوات OR عیدی کارگران OR استخدام OR تعدیل نیرو OR اعتراض صنفی OR قانون کار OR بیمه تامین اجتماعی OR مستمری بازنشستگان) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Politics and Public Affairs", '(ایران OR تهران) (دولت OR مجلس OR قانون OR تصمیم جدید OR انتخابات OR وزیر OR سیاست خارجی) when:24h', "fa", "IR", "IR:fa"),
-    ("Iran General", '(ایران OR تهران) (حادثه OR زلزله OR سیل OR آتش سوزی OR سلامت OR آموزش OR اینترنت OR برق OR انرژی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran General", '(ایران OR تهران) (حادثه OR زلزله OR سیل OR آتش سوزی OR سلامت OR آموزش OR اینترنت OR برق OR انرژی OR ذوب آهن OR فولاد مبارکه OR تولید فولاد) when:24h', "fa", "IR", "IR:fa"),
     ("Iran English Coverage", '(Iran OR Tehran) (economy OR currency OR inflation OR subsidy OR pension OR electricity OR internet OR conflict OR government) when:24h', "en-US", "US", "US:en"),
     ("Middle East and Security", '(Gaza OR Israel OR Lebanon OR Syria OR Iraq OR Yemen OR Iran) (war OR attack OR strike OR ceasefire OR explosion OR crisis OR negotiations) when:24h', "en", "AE", "AE:en"),
     ("World Major News", '(war OR attack OR explosion OR ceasefire OR earthquake OR flood OR election OR sanctions OR crisis OR disaster) when:24h', "en-US", "US", "US:en"),
@@ -78,10 +78,13 @@ CATEGORY_TERMS = {
     "حمایت‌های دولتی و معیشت": (
         "کالابرگ", "یارانه", "سهام عدالت", "سود سهام", "وام", "عیدی",
         "بازنشستگان", "حقوق", "دستمزد", "کمک معیشتی", "بیمه تامین اجتماعی",
+        "بن کارگری", "حق مسکن", "حق اولاد", "پایه سنوات", "عیدی کارگران",
     ),
     "اقتصاد و بازار": (
         "دلار", "نرخ ارز", "قیمت طلا", "سکه", "تورم", "گرانی", "مسکن",
         "اجاره", "خودرو", "بنزین", "بورس", "بانک مرکزی", "نفت", "نرخ بهره",
+        "برنج", "روغن", "شکر", "حبوبات", "تخم مرغ", "قیمت مواد غذایی",
+        "فولاد", "ذوب آهن",
         "inflation", "interest rates", "oil prices", "central bank",
     ),
     "جنگ و امنیت": (
@@ -540,8 +543,10 @@ LIVELIHOOD_TERMS = (
     "قیمت لبنیات", "قیمت نان", "قیمت دارو", "حقوق کارگران",
     "حداقل دستمزد", "افزایش حقوق", "حقوق بازنشستگان", "مستمری",
     "بیمه تامین اجتماعی", "قبض برق", "قبض گاز", "قیمت بنزین",
-    "قیمت دلار", "نرخ ارز", "قیمت طلا",
-    "cost of living", "inflation", "food prices", "meat prices", "rent",
+    "قیمت دلار", "نرخ ارز", "قیمت طلا", "قیمت تخم مرغ", "قیمت برنج",
+    "قیمت روغن", "قیمت شکر", "قیمت حبوبات", "قیمت مواد غذایی",
+    "بن کارگری", "حق مسکن", "حق اولاد", "پایه سنوات", "عیدی کارگران",
+    "هزینه درمان", "cost of living", "inflation", "food prices", "meat prices", "rent",
     "housing", "mortgage", "subsidy", "cash transfer", "welfare",
     "pension", "minimum wage", "workers wages", "marriage loan",
     "childbearing loan", "fuel price", "gasoline price", "iranian rial",
@@ -641,6 +646,8 @@ def hashtags_for(article, category):
             tags.append("#بازنشستگان")
         elif has("حقوق کارگران", "حداقل دستمزد", "minimum wage", "workers wages"):
             tags.append("#حقوق_کارگران")
+        elif has("بن کارگری", "حق مسکن", "حق اولاد", "پایه سنوات", "عیدی کارگران"):
+            tags.append("#حقوق_کارگران")
         elif has("بیمه تامین اجتماعی", "social security"):
             tags.append("#تامین_اجتماعی")
         else:
@@ -648,6 +655,12 @@ def hashtags_for(article, category):
     elif category == "اقتصاد و بازار":
         if has("قیمت دلار", "نرخ ارز", "exchange rate", "iranian rial", "dollar price"):
             tags.append("#قیمت_دلار")
+        if has("قیمت تخم مرغ", "تخم مرغ", "eggs", "قیمت برنج", "rice",
+               "قیمت روغن", "cooking oil", "قیمت شکر", "sugar",
+               "قیمت حبوبات", "beans", "قیمت مواد غذایی", "food prices"):
+            tags.append("#قیمت_مواد_غذایی")
+        if has("ذوب آهن", "فولاد مبارکه", "تولید فولاد", "steel production"):
+            tags.append("#صنعت_فولاد")
         if has("قیمت طلا", "gold price", "gold prices", "gold market"):
             tags.append("#قیمت_طلا")
         if has("مسکن", "اجاره", "housing", "rent", "mortgage"):
