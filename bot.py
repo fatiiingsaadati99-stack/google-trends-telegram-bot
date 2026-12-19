@@ -35,10 +35,10 @@ FEEDS = [
 ]
 SEARCHES = [
     # Iran first: household economy, public benefits and daily-life changes.
-    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR مسکن OR اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی) when:24h', "fa", "IR", "IR:fa"),
-    ("Iran Benefits", '(ایران OR ایرانیان) (کالابرگ OR یارانه OR سهام عدالت OR سود سهام عدالت OR وام OR حقوق OR دستمزد OR بازنشستگان OR عیدی OR بیمه) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR قیمت کالا OR قیمت مواد غذایی OR قیمت گوشت OR مرغ OR لبنیات OR نان OR مسکن OR اجاره OR اجاره بها OR رهن و اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Benefits", '(ایران OR ایرانیان) (کالابرگ OR سبد کالا OR بسته معیشتی OR یارانه OR سهام عدالت OR سود سهام عدالت OR ثبت نام وام OR وام ازدواج OR وام فرزندآوری OR وام مسکن OR وام ودیعه مسکن OR نهضت ملی مسکن OR مسکن ملی OR حقوق OR دستمزد OR بازنشستگان OR عیدی OR بیمه) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Daily Life", '(ایران OR تهران) (تعطیلی مدارس OR تعطیلی ادارات OR قطعی برق OR قطعی آب OR قطعی گاز OR قطعی اینترنت OR آلودگی هوا OR سهمیه بنزین OR خدمات عمومی) when:24h', "fa", "IR", "IR:fa"),
-    ("Iran Work and Society", '(ایران OR کارگران OR بازنشستگان) (افزایش حقوق OR حداقل دستمزد OR استخدام OR تعدیل نیرو OR اعتراض صنفی OR قانون کار OR بیمه تامین اجتماعی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Work and Society", '(ایران OR کارگران OR بازنشستگان) (افزایش حقوق OR حداقل دستمزد OR حقوق کارگران OR استخدام OR تعدیل نیرو OR اعتراض صنفی OR قانون کار OR بیمه تامین اجتماعی OR مستمری بازنشستگان) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Politics and Public Affairs", '(ایران OR تهران) (دولت OR مجلس OR قانون OR تصمیم جدید OR انتخابات OR وزیر OR سیاست خارجی) when:24h', "fa", "IR", "IR:fa"),
     ("Iran General", '(ایران OR تهران) (حادثه OR زلزله OR سیل OR آتش سوزی OR سلامت OR آموزش OR اینترنت OR برق OR انرژی) when:24h', "fa", "IR", "IR:fa"),
     ("Iran English Coverage", '(Iran OR Tehran) (economy OR currency OR inflation OR subsidy OR pension OR electricity OR internet OR conflict OR government) when:24h', "en-US", "US", "US:en"),
@@ -482,7 +482,13 @@ def load_state():
     seen = data.get("seen", {})
     if not isinstance(seen, dict):
         seen = {}
-    return {"published": published, "seen": seen, "_legacy_records": legacy_records}
+    mix_history = data.get("mix_history", [])
+    if not isinstance(mix_history, list):
+        mix_history = []
+    return {
+        "published": published, "seen": seen,
+        "_legacy_records": legacy_records, "mix_history": mix_history[-20:],
+    }
 
 
 def save_state(state):
@@ -491,6 +497,7 @@ def save_state(state):
     payload = {
         "published": state.get("published", {}),
         "seen": state.get("seen", {}),
+        "mix_history": state.get("mix_history", [])[-20:],
     }
     for key, value in state.get("_legacy_records", {}).items():
         if key in payload["published"]:
@@ -524,6 +531,78 @@ def category_for(article):
     if "business" in group or "economy" in group:
         return "اقتصاد و بازار"
     return "اخبار جهان"
+
+
+LIVELIHOOD_TERMS = (
+    "کالابرگ", "سبد کالا", "بسته معیشتی", "یارانه", "وام", "ثبت نام وام",
+    "وام ازدواج", "وام فرزندآوری", "وام مسکن", "وام ودیعه", "ودیعه مسکن",
+    "نهضت ملی مسکن", "مسکن ملی", "قیمت مسکن", "مسکن", "اجاره بها",
+    "اجاره‌بها", "رهن و اجاره", "اجاره خانه", "قیمت اجاره", "تورم",
+    "گرانی", "افزایش قیمت", "قیمت کالا", "قیمت مواد غذایی", "سبد معیشت",
+    "هزینه زندگی", "هزینه خانوار", "قدرت خرید", "قیمت گوشت", "قیمت مرغ",
+    "قیمت لبنیات", "قیمت نان", "قیمت دارو", "حقوق کارگران",
+    "حداقل دستمزد", "افزایش حقوق", "حقوق بازنشستگان", "مستمری",
+    "بیمه تامین اجتماعی", "قبض برق", "قبض گاز", "قیمت بنزین",
+    "قیمت دلار", "نرخ ارز", "قیمت طلا",
+)
+
+
+def is_iran_article(article):
+    group = norm(article.get("group", ""))
+    text = norm(article.get("title", "") + " " + article.get("description", ""))
+    iran_markers = (
+        "ایران", "ایرانی", "تهران", "iran", "tehran", "iranian",
+        "iran economy", "iran benefits", "iran daily life",
+        "iran work and society", "iran politics", "iran general",
+        "iran english coverage",
+    )
+    return group.startswith("iran") or any(norm(term) in text for term in iran_markers)
+
+
+def is_livelihood_article(article):
+    if not is_iran_article(article):
+        return False
+    text = norm(article.get("title", "") + " " + article.get("description", ""))
+    return any(norm(term) in text for term in LIVELIHOOD_TERMS)
+
+
+def select_balanced_articles(eligible, history, limit):
+    """Aim for 80% Iran coverage, with 40% of all posts on Iranian livelihoods."""
+    recent = history[-20:]
+    pool = list(eligible)
+    chosen = []
+    chosen_flags = []
+
+    while pool and len(chosen) < limit:
+        prior = recent + chosen_flags
+        next_total = len(prior) + 1
+        iran_count = sum(1 for item in prior if item.get("iran"))
+        livelihood_count = sum(1 for item in prior if item.get("livelihood"))
+
+        need_livelihood = livelihood_count < (next_total * 0.40)
+        need_iran = iran_count < (next_total * 0.80)
+
+        livelihood_pool = [pair for pair in pool if is_livelihood_article(pair[1])]
+        iran_pool = [pair for pair in pool if is_iran_article(pair[1])]
+
+        if need_livelihood and livelihood_pool:
+            selected = livelihood_pool[0]
+        elif need_iran and iran_pool:
+            selected = iran_pool[0]
+        elif need_livelihood and need_iran and iran_pool:
+            selected = iran_pool[0]
+        else:
+            selected = pool[0]
+
+        chosen.append(selected)
+        article = selected[1]
+        chosen_flags.append({
+            "iran": is_iran_article(article),
+            "livelihood": is_livelihood_article(article),
+        })
+        pool.remove(selected)
+
+    return chosen
 
 
 def score(article):
@@ -686,9 +765,11 @@ def main():
         reverse=True,
     )
     eligible = [(points, article) for points, article in ranked if points >= MIN_PUBLISH_SCORE]
-    # At most two genuinely fresh, high-priority stories per scan prevents bursts.
-    # Unselected stories are recorded as seen, so an RSS backlog is never drip-fed later.
-    selected = eligible[:MAX_POSTS_PER_RUN]
+    # Balance the rolling published mix: approximately 80% Iran, with
+    # approximately 40% of all posts (half of the Iran share) on livelihoods.
+    # Unselected stories are recorded as seen, so RSS backlogs are not drip-fed.
+    mix_history = state.setdefault("mix_history", [])
+    selected = select_balanced_articles(eligible, mix_history, MAX_POSTS_PER_RUN)
     selected_keys = {article_key(article) for _, article in selected}
     for _, article in ranked:
         key = article_key(article)
@@ -740,6 +821,13 @@ def main():
         try:
             telegram_send(token, chat_id, caption, image)
             published[article_key(article)] = now_utc().isoformat()
+            mix_history.append({
+                "at": now_utc().isoformat(),
+                "iran": is_iran_article(article),
+                "livelihood": is_livelihood_article(article),
+            })
+            mix_history = mix_history[-20:]
+            state["mix_history"] = mix_history
             seen.pop(article_key(article), None)
             save_state(state)
             sent += 1
