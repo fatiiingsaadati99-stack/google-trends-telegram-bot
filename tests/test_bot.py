@@ -36,14 +36,24 @@ class IranMixTests(unittest.TestCase):
 
     def test_world_news_is_allowed_when_rolling_targets_are_met(self):
         history = (
+            [{"iran": False, "livelihood": False} for _ in range(4)]
+            + [{"iran": True, "livelihood": True} for _ in range(8)]
+            + [{"iran": True, "livelihood": False} for _ in range(8)]
+        )
+        world = article("Major earthquake hits distant country")
+        selected = bot.select_balanced_articles([(10, world)], history, 1)
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(selected[0][1]["title"], world["title"])
+
+    def test_world_news_is_blocked_if_it_would_break_the_rolling_mix(self):
+        history = (
             [{"iran": True, "livelihood": True} for _ in range(8)]
             + [{"iran": True, "livelihood": False} for _ in range(8)]
             + [{"iran": False, "livelihood": False} for _ in range(4)]
         )
         world = article("Major earthquake hits distant country")
         selected = bot.select_balanced_articles([(10, world)], history, 1)
-        self.assertEqual(len(selected), 1)
-        self.assertEqual(selected[0][1]["title"], world["title"])
+        self.assertEqual(selected, [])
 
 
 class HashtagTests(unittest.TestCase):
