@@ -902,9 +902,9 @@ def telegram_send(token, chat_id, caption, image_url=None):
         try:
             # Pair the image with the headline in one Telegram post.
             # Continue the article below only when the body exceeds caption limits.
-            blocks = caption.split("\\n\\n")
-            photo_caption = "\\n\\n".join(blocks[:2])
-            remainder = "\\n\\n".join(blocks[2:]).strip()
+            blocks = caption.split("\n\n")
+            photo_caption = "\n\n".join(blocks[:2])
+            remainder = "\n\n".join(blocks[2:]).strip()
             response = SESSION.post(base + "sendPhoto", data={
                 "chat_id": chat_id, "photo": image_url,
                 "caption": photo_caption, "parse_mode": "HTML",
