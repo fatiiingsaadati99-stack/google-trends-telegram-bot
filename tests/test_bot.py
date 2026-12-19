@@ -106,7 +106,7 @@ class EditorialFormatTests(unittest.TestCase):
         )
         self.assertIn("🇮🇷 معیشت و اقتصاد</b>", caption)
         self.assertIn("<b>قیمت برنج افزایش یافت</b>", caption)
-        self.assertIn("▪️", caption)
+        self.assertIn("قیمت برنج در بازار افزایش پیدا کرده است.", caption)
 
     def test_caption_separates_only_an_existing_direct_quote(self):
         story = article("اظهارنظر مقام ایرانی", "Iran Politics")
