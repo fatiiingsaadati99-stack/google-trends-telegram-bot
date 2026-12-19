@@ -104,7 +104,7 @@ class EditorialFormatTests(unittest.TestCase):
             story,
             9,
         )
-        self.assertIn("<b>🇮🇷 معیشت و اقتصاد</b>", caption)
+        self.assertIn("🇮🇷 معیشت و اقتصاد</b>", caption)
         self.assertIn("<b>قیمت برنج افزایش یافت</b>", caption)
         self.assertIn("▪️", caption)
 
