@@ -62,6 +62,12 @@ class IranMixTests(unittest.TestCase):
         self.assertEqual(selected, [])
 
 
+class IranCategoryTests(unittest.TestCase):
+    def test_iran_general_feed_is_not_labeled_as_world_news(self):
+        story = article("گزارش مهم از ایران", "Iran General")
+        self.assertEqual(bot.category_for(story), "اخبار ایران")
+
+
 class HashtagTests(unittest.TestCase):
     def test_tennis_does_not_get_football_hashtag(self):
         tags = bot.hashtags_for(article("Tennis champion wins final"), "ورزش و فرهنگ")
