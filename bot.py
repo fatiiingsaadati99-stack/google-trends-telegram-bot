@@ -536,6 +536,14 @@ def category_for(article):
     # Use the feed's editorial section as a fallback instead of labelling
     # every unclassified international story as politics.
     group = norm(article.get("group", ""))
+    if group.startswith("iran"):
+        if "politics" in group or "public affairs" in group:
+            return "سیاست و جهان"
+        if "work" in group or "society" in group:
+            return "کار و جامعه"
+        if "economy" in group or "benefits" in group:
+            return "اقتصاد و بازار"
+        return "اخبار ایران"
     if "sports" in group or "sport" in group or "culture" in group:
         return "ورزش و فرهنگ"
     if "business" in group or "economy" in group:
@@ -835,6 +843,7 @@ def make_caption(title_fa, detail_fa, article, points):
         "سلامت و آموزش": "🏥",
         "فناوری و علم": "💡",
         "ورزش و فرهنگ": "🎭",
+        "اخبار ایران": "📰",
         "اخبار جهان": "🌐",
     }
     icon = category_icons.get(category, "📰")
