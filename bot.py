@@ -561,9 +561,11 @@ def is_iran_article(article):
         "iran economy", "iran benefits", "iran daily life",
         "iran work and society", "iran politics", "iran general",
         "iran english coverage", "irgc", "سپاه پاسداران",
-        "مسعود پزشکیان", "علی خامنه ای", "خامنه ای",
-        "اصفهان", "مشهد", "شیراز", "تبریز", "زنجان", "قم",
-        "کرج", "اهواز", "کرمان", "رشت", "یزد", "قزوین",
+        "مسعود پزشکیان", "pezeshkian", "علی خامنه ای", "خامنه ای", "khamenei",
+        "اصفهان", "isfahan", "مشهد", "mashhad", "شیراز", "shiraz",
+        "تبریز", "tabriz", "زنجان", "zanjan", "قم", "qom",
+        "کرج", "karaj", "اهواز", "ahvaz", "کرمان", "kerman",
+        "رشت", "rasht", "یزد", "yazd", "قزوین", "qazvin",
     )
     return group.startswith("iran") or any(contains_term(text, term) for term in iran_markers)
 
@@ -896,9 +898,9 @@ def main():
         reverse=True,
     )
     eligible = [(points, article) for points, article in ranked if points >= MIN_PUBLISH_SCORE]
-    # Balance the rolling published mix: approximately 80% Iran, with
-    # approximately 40% of all posts (half of the Iran share) on livelihoods.
-    # Unselected stories are recorded as seen, so RSS backlogs are not drip-fed.
+    # Enforce the rolling mix: at least 80% Iran and 40% of all posts
+    # on Iranian livelihoods. Unselected items are only marked seen after
+    # the per-run publishing limit is filled; quota-blocked items stay eligible.
     mix_history = state.setdefault("mix_history", [])
     selected = select_balanced_articles(eligible, mix_history, MAX_POSTS_PER_RUN)
     selected_keys = {article_key(article) for _, article in selected}
@@ -972,7 +974,14 @@ def main():
             seen.pop(article_key(article), None)
             save_state(state)
             sent += 1
-            print("PUBLISHED:", clean(title_fa)[:100], "| score:", round(points, 2), "| image:", bool(image))
+            print(
+                "PUBLISHED:", clean(title_fa)[:100],
+                "| Iran:", is_iran_article(article),
+                "| livelihood:", is_livelihood_article(article),
+                "| category:", category,
+                "| score:", round(points, 2),
+                "| image:", bool(image),
+            )
             time.sleep(2)
         except Exception as exc:
             print("ERROR: Telegram publish failed:", exc)
