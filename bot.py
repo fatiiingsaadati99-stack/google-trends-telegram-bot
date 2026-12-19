@@ -445,7 +445,7 @@ def is_readable_persian(value, min_persian=0.35):
     letters = [ch for ch in value if ch.isalpha()]
     if len(letters) < 4:
         return False
-    persian = sum(1 for ch in letters if "\\u0600" <= ch <= "\\u06FF")
+    persian = sum(1 for ch in letters if "\u0600" <= ch <= "\u06FF")
     latin = sum(1 for ch in letters if ("a" <= ch.lower() <= "z"))
     return persian >= 4 and persian / len(letters) >= min_persian and persian > latin
 
