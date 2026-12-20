@@ -719,69 +719,8 @@ def select_balanced_articles(eligible, history, limit):
 
 
 def hashtags_for(article, category=None):
-    """Create up to two hashtags only when the story text explicitly supports them."""
-    # Use the headline only. Description text can mention unrelated subjects
-    # in passing, so it must never introduce a hashtag by itself.
-    title = norm(article.get("title", ""))
-
-    rules = [
-        ("#کالابرگ", ("کالابرگ", "food voucher")),
-        ("#یارانه", ("یارانه", "subsidy")),
-        ("#وام", ("وام ازدواج", "وام مسکن", "وام ودیعه", "ثبت نام وام", "loan")),
-        ("#بازنشستگان", ("بازنشستگان", "بازنشسته", "pensioners", "pension")),
-        ("#حقوق_کارگران", ("حقوق کارگران", "حداقل دستمزد", "بن کارگری", "workers wages", "minimum wage")),
-        ("#تامین_اجتماعی", ("تامین اجتماعی", "بیمه تامین اجتماعی", "social security")),
-        ("#قیمت_دلار", ("قیمت دلار", "نرخ ارز", "exchange rate", "dollar price")),
-        ("#قیمت_طلا", ("قیمت طلا", "سکه", "gold price", "gold prices")),
-        ("#مسکن", ("مسکن", "اجاره بها", "رهن و اجاره", "housing", "rent", "mortgage")),
-        ("#تورم", ("تورم", "گرانی", "inflation", "cost of living")),
-        ("#قیمت_مواد_غذایی", ("قیمت مواد غذایی", "قیمت برنج", "تخم مرغ", "قیمت گوشت", "قیمت مرغ", "rice prices", "food prices", "meat prices")),
-        ("#بورس", ("بورس", "بازار سهام", "stock market", "stocks")),
-        ("#فولاد", ("فولاد مبارکه", "ذوب آهن", "تولید فولاد", "steel production")),
-        ("#فوتبال", ("فوتبال", "football", "soccer")),
-        ("#والیبال", ("والیبال", "volleyball")),
-        ("#بسکتبال", ("بسکتبال", "basketball", "nba")),
-        ("#تنیس", ("تنیس", "tennis")),
-        ("#فرمول_یک", ("فرمول یک", "formula 1", "f1 race")),
-        ("#ورزش", ("ورزش", "المپیک", "جام جهانی", "مسابقات جهانی", "sports", "olympics")),
-        ("#سینما", ("سینما", "فیلم", "بازیگر", "اکران", "cinema", "film", "actor", "movie")),
-        ("#موسیقی", ("موسیقی", "خواننده", "کنسرت", "music", "singer", "concert")),
-        ("#هنر", ("هنرمند", "تئاتر", "جشنواره هنری", "artist", "theatre", "theater")),
-        ("#کتاب", ("کتاب", "نویسنده", "رمان", "book", "author", "novel")),
-        ("#هوش_مصنوعی", ("هوش مصنوعی", "artificial intelligence", "chatgpt")),
-        ("#فناوری", ("فناوری", "تکنولوژی", "گوشی هوشمند", "امنیت سایبری", "technology", "cybersecurity")),
-        ("#فضا", ("فضا", "ناسا", "فضاپیما", "ماهواره", "space", "nasa", "spacecraft", "satellite")),
-        ("#علم", ("کشف علمی", "دستاورد علمی", "پژوهش", "اختراع", "scientific discovery", "research", "invention")),
-        ("#محیط_زیست", ("محیط زیست", "تغییرات اقلیمی", "خشکسالی", "آلودگی هوا", "environment", "climate change", "drought", "air pollution")),
-        ("#حیات_وحش", ("حیات وحش", "گونه جانوری", "حیوانات", "wildlife", "animal species")),
-        ("#سلامت", ("سلامت", "بیماری", "درمان", "بیمارستان", "health", "disease", "hospital", "medical")),
-        ("#آموزش", ("آموزش", "مدارس", "دانشگاه", "دانش آموز", "education", "school", "university", "student")),
-        ("#جنگ_و_درگیری", ("جنگ", "درگیری", "حمله هوایی", "آتش بس", "موشک", "war", "airstrike", "ceasefire", "missile")),
-        ("#غزه", ("غزه", "gaza")),
-        ("#لبنان", ("لبنان", "بیروت", "lebanon", "beirut")),
-        ("#اوکراین", ("اوکراین", "ukraine")),
-        ("#اسرائیل", ("اسرائیل", "israel")),
-        ("#یمن", ("یمن", "صنعا", "yemen", "sanaa")),
-        ("#دادگاه", ("دادگاه", "محاکمه", "قاضی", "court", "trial", "judge")),
-        ("#بازداشت", ("بازداشت", "دستگیر", "arrest", "detained")),
-        ("#حوادث", ("حادثه", "انفجار", "آتش سوزی", "زلزله", "سیل", "accident", "explosion", "fire", "earthquake", "flood")),
-        ("#قطعی_برق", ("قطعی برق", "خاموشی", "power outage")),
-        ("#قطعی_آب", ("قطعی آب", "water outage")),
-        ("#سیاست", ("سیاست", "سیاست خارجی", "policy", "politics")),
-        ("#انتخابات", ("انتخابات", "رای گیری", "election", "vote")),
-        ("#مجلس", ("مجلس", "پارلمان", "parliament")),
-        ("#دولت", ("دولت", "کابینه", "government", "cabinet")),
-        ("#شبکه_های_اجتماعی", ("شبکه اجتماعی", "شبکه های اجتماعی", "وایرال", "social media", "viral")),
-        ("#گردشگری", ("گردشگری", "گردشگر", "tourism", "tourist")),
-    ]
-
-    tags = []
-    for tag, terms in rules:
-        if any(contains_term(title, term) for term in terms):
-            tags.append(tag)
-        if len(tags) >= 2:
-            break
-    return " ".join(tags)
+    """Hashtags are intentionally disabled to prevent irrelevant labels."""
+    return ""
 
 def score(article):
     text = norm(article["title"] + " " + article["description"])
@@ -824,8 +763,6 @@ def make_caption(title_fa, detail_fa, article, points):
     title_fa = clean(title_fa).strip(" -|")
     title_fa = re.sub(r"(?:\.{2,}|…+)\s*$", "", title_fa).strip()
     detail_fa = sanitize_article_text(detail_fa)
-    category = category_for(article)
-
     if not title_fa:
         title_fa = clean(article["title"])
     if len(title_fa) > 180:
@@ -840,15 +777,12 @@ def make_caption(title_fa, detail_fa, article, points):
         )
         detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
 
-    hashtags = hashtags_for(article, category)
     footer = "<i>نبض ترند | @TrendPulseFarsi</i>"
 
     def render(body):
         parts = [f"<b>{html.escape(title_fa)}</b>"]
         if body:
             parts.append(html.escape(body))
-        if hashtags:
-            parts.append(html.escape(hashtags))
         parts.append(footer)
         return "\n\n".join(parts)
 
