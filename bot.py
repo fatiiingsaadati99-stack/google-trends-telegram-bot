@@ -49,6 +49,12 @@ SEARCHES = [
     ("World Economy", '(dollar OR oil prices OR inflation OR interest rates OR central bank OR energy prices OR economy OR sanctions) when:24h', "en", "GB", "GB:en"),
     ("World Technology", '(artificial intelligence OR technology OR space OR science OR cybersecurity OR internet outage) (launch OR discovery OR announcement OR outage OR breach) when:24h', "en", "US", "US:en"),
     ("World Sports and Culture", '(football OR tennis OR NBA OR Formula 1 OR film OR cinema OR actor OR festival) (final OR champion OR transfer OR record OR award OR announced) when:24h', "en", "GB", "GB:en"),
+    # Temporary visual-review coverage: deliberately broaden subject discovery.
+    ("Iran Society, Culture and Sports", '(ایران OR ایرانیان) (فوتبال OR ورزش OR والیبال OR بسکتبال OR سینما OR موسیقی OR بازیگر OR هنرمند OR جشنواره OR آموزش OR دانشگاه OR محیط زیست OR حیوانات OR گردشگری OR کتاب OR اینترنت OR شبکه اجتماعی OR مد OR سبک زندگی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Technology and Science", '(ایران OR ایرانیان) (هوش مصنوعی OR فناوری OR تکنولوژی OR اینترنت OR موبایل OR گوشی OR بازی رایانه ای OR فضا OR ناسا OR کشف علمی OR پژوهش OR استارتاپ OR خودرو برقی) when:24h', "fa", "IR", "IR:fa"),
+    ("World Society and Culture", '(ورزش OR فوتبال OR سینما OR موسیقی OR بازیگر OR هنرمند OR جشنواره OR شبکه اجتماعی OR ویدئوی پربازدید OR وایرال OR فرهنگ OR گردشگری OR کتاب OR مد) when:24h', "fa", "IR", "IR:fa"),
+    ("World Science and Environment", '(علم OR کشف علمی OR فضا OR ناسا OR محیط زیست OR تغییرات اقلیمی OR آلودگی OR حیات وحش OR حیوانات OR سلامت عمومی OR پزشکی OR فناوری) when:24h', "fa", "IR", "IR:fa"),
+    ("World Daily Life and Trends", '(اتفاق مهم OR خبر پربازدید OR موضوع داغ OR ترند OR شبکه های اجتماعی OR اینترنت OR حمل و نقل OR آموزش OR زندگی روزمره OR گردشگری OR مصرف کنندگان) when:24h', "fa", "IR", "IR:fa"),
 ]
 TRUSTED = (
     "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "dw.com",
@@ -145,11 +151,13 @@ PRIORITY_CATEGORIES = {
     "زندگی روزمره", "کار و جامعه",
 }
 
-# Publishing is event-driven: the five-minute workflow only checks sources.
-# It does not impose a waiting period between Telegram posts.
-MIN_PUBLISH_SCORE = 8
-MAX_POSTS_PER_RUN = 2
-MAX_ARTICLE_AGE = timedelta(minutes=90)
+# TEMPORARY VISUAL REVIEW MODE.
+# These relaxed settings are for checking post appearance and topic variety only.
+# Restore stricter trend/importance selection and the rolling Iran mix after review.
+TEMPORARY_REVIEW_MODE = True
+MIN_PUBLISH_SCORE = 5
+MAX_POSTS_PER_RUN = 4
+MAX_ARTICLE_AGE = timedelta(hours=6)
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
@@ -607,6 +615,15 @@ def is_livelihood_article(article):
     return any(contains_term(text, term) for term in LIVELIHOOD_TERMS)
 
 
+def select_articles_for_run(eligible, history, limit):
+    """Temporary visual-review selection, or the normal rolling mix afterwards."""
+    if TEMPORARY_REVIEW_MODE:
+        # Keep the ranking order, but do not let the future editorial mix
+        # suppress sports, culture, science, technology or world stories yet.
+        return list(eligible[:limit])
+    return select_balanced_articles(eligible, history, limit)
+
+
 def select_balanced_articles(eligible, history, limit):
     """Enforce a rolling mix: at least 80% Iran and 40% Iranian livelihoods."""
     pool = list(eligible)
@@ -981,11 +998,11 @@ def main():
         f"short title {reject_short} | low-value {reject_low_value} | "
         f"untrusted publisher {reject_untrusted}"
     )
-    # Enforce the rolling mix: at least 80% Iran and 40% of all posts
-    # on Iranian livelihoods. Unselected items are only marked seen after
-    # the per-run publishing limit is filled; quota-blocked items stay eligible.
+    # During temporary visual review, publish a wider range of eligible topics.
+    # The rolling 80/40/20 editorial mix will be re-enabled after the user
+    # approves the appearance and topic coverage.
     mix_history = state.setdefault("mix_history", [])
-    selected = select_balanced_articles(eligible, mix_history, MAX_POSTS_PER_RUN)
+    selected = select_articles_for_run(eligible, mix_history, MAX_POSTS_PER_RUN)
     selected_keys = {article_key(article) for _, article in selected}
     # Keep fresh candidates available when the Iran/livelihood quota blocks publication.
     if len(selected) >= MAX_POSTS_PER_RUN:
