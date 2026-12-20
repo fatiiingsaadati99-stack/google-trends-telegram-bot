@@ -97,10 +97,10 @@ class TemporaryReviewModeTests(unittest.TestCase):
         self.assertIn("علم و فضا", categories)
         self.assertIn("محیط زیست و طبیعت", categories)
 
-    def test_temporary_review_limits_per_run_to_four(self):
+    def test_temporary_review_does_not_cap_eligible_stories_per_run(self):
         items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
-        selected = bot.select_articles_for_run(items, [], bot.MAX_POSTS_PER_RUN)
-        self.assertEqual(len(selected), 4)
+        selected = bot.select_articles_for_run(items, [], len(items))
+        self.assertEqual(len(selected), len(items))
 
 
 class IranCategoryTests(unittest.TestCase):
