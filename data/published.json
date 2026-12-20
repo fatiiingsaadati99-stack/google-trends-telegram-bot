@@ -541,11 +541,6 @@
   },
   "mix_history": [
     {
-      "at": "2026-12-20T15:37:25.444944+00:00",
-      "iran": true,
-      "livelihood": true
-    },
-    {
       "at": "2026-12-20T15:37:28.055079+00:00",
       "iran": true,
       "livelihood": false
@@ -641,6 +636,12 @@
       "iran": true,
       "livelihood": true,
       "publisher": "ISNA"
+    },
+    {
+      "at": "2026-12-20T20:32:27.029254+00:00",
+      "iran": true,
+      "livelihood": true,
+      "publisher": "Iran International"
     }
   ],
   "published": {
@@ -950,6 +951,7 @@
     "d87a56adecb628af66e52f0c0b5825a00709285f635bf992aecc9506a9d8fbcc": "2026-12-20T15:01:00.837101+00:00",
     "d90e5e048c3cda53b37b50afe119c1599fa9dda3ac6377f69860947beda98c51": "2026-12-19T22:32:44.130040+00:00",
     "d92e4cd9a032ee06058161e8697670c19a9c10dd85b3a263fc93596867ac583d": "2026-12-19T19:31:55.999638+00:00",
+    "d9fc7542072214985759f87e37b6b390ee7e833107075495243c289c9a32d0a7": "2026-12-20T20:32:27.029189+00:00",
     "dad64b12fcb1ad9e4fa4135305e507ac67a6adbce9eac7e8bc3aef2d204b008c": "2026-12-17T00:54:10.537328+00:00",
     "db5c3f8b0fbb6ac593b45e54f6275eca966b90ecc4f9e845d91176fb2a023a49": "2026-12-16T00:33:38.399827+00:00",
     "db7bdc28e7d072ba2bf1e9413f29dce3eab108747f9e7499f016bb3f77987327": "2026-12-19T22:32:46.601733+00:00",
