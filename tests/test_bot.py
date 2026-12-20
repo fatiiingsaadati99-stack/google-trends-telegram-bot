@@ -129,6 +129,19 @@ class TemporaryReviewModeTests(unittest.TestCase):
         )
         self.assertEqual(selected[0][1]["publisher"], "BBC Persian")
 
+    def test_livelihood_priority_uses_rolling_mix_not_every_single_post(self):
+        livelihood = article("ثبت نام وام مسکن آغاز شد", "Iran Benefits")
+        iran_general = article("یک خبر اجتماعی مهم در ایران", "Iran General")
+        first = bot.select_articles_for_run(
+            [(10, livelihood), (9, iran_general)], [], 1
+        )
+        self.assertEqual(first[0][1]["title"], livelihood["title"])
+        history = [{"iran": True, "livelihood": True, "publisher": "Example News"}]
+        second = bot.select_articles_for_run(
+            [(10, livelihood), (9, iran_general)], history, 1
+        )
+        self.assertEqual(second[0][1]["title"], iran_general["title"])
+
     def test_publisher_caps_each_five_minute_run_to_one_post(self):
         items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
         limit = min(len(items), bot.MAX_POSTS_PER_RUN)
