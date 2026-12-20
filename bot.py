@@ -182,6 +182,7 @@ PRIORITY_CATEGORIES = {
 TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 5
 MAX_ARTICLE_AGE = timedelta(hours=6)
+MAX_POSTS_PER_RUN = 1  # Workflow runs every 5 minutes: at most 2 posts per 10 minutes.
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
@@ -1008,9 +1009,11 @@ def main():
     # The rolling 80/40/20 editorial mix will be re-enabled after the user
     # approves the appearance and topic coverage.
     mix_history = state.setdefault("mix_history", [])
-    # Publish every eligible fresh story in this scan; there is no per-run cap.
-    # Topic diversity still determines the order, not the number of posts.
-    selected = select_articles_for_run(eligible, mix_history, len(eligible))
+    # Keep Telegram pacing below its rate limit: at most one post per
+    # five-minute workflow run (two posts per ten minutes at most).
+    selected = select_articles_for_run(
+        eligible, mix_history, min(len(eligible), MAX_POSTS_PER_RUN)
+    )
     recent_mix = mix_history[-20:]
     mix_total = len(recent_mix)
     iran_total = sum(1 for item in recent_mix if item.get("iran"))
