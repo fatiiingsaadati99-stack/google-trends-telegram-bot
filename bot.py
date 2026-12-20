@@ -684,7 +684,7 @@ def is_livelihood_article(article):
 
 
 def select_articles_for_run(eligible, history, limit):
-    """Prefer Iranian household-economy news while keeping other beats in view."""
+    """Use rolling soft targets: 40% livelihoods, 80% Iran, with no hard news blackout."""
     if TEMPORARY_REVIEW_MODE:
         if limit <= 0:
             return []
@@ -704,48 +704,45 @@ def select_articles_for_run(eligible, history, limit):
             reverse=True,
         )
         chosen = []
-        chosen_ids = set()
+        projected_history = list(history[-19:])
 
-        # Soft targets: aim for 40% livelihoods and 80% Iran when available.
-        # Missing Iranian stories never block all other useful news.
-        target_livelihood = int(limit * 0.40 + 0.999999)
-        target_iran = int(limit * 0.80 + 0.999999)
+        while pool and len(chosen) < limit:
+            window = projected_history[-19:]
+            window_size = min(20, len(window) + 1)
+            target_livelihood = int(window_size * 0.40 + 0.999999)
+            target_iran = int(window_size * 0.80 + 0.999999)
+            livelihood_count = sum(1 for item in window if item.get("livelihood"))
+            iran_count = sum(1 for item in window if item.get("iran"))
+            need_livelihood = livelihood_count < target_livelihood
+            need_iran = iran_count < target_iran
 
-        for pair in pool:
-            if len(chosen) >= target_livelihood:
-                break
-            if is_livelihood_article(pair[1]):
-                chosen.append(pair)
-                chosen_ids.add(id(pair))
+            livelihood_pool = [pair for pair in pool if is_livelihood_article(pair[1])]
+            iran_pool = [pair for pair in pool if is_iran_article(pair[1])]
+            non_livelihood_iran = [
+                pair for pair in iran_pool if not is_livelihood_article(pair[1])
+            ]
 
-        iran_count = sum(1 for pair in chosen if is_iran_article(pair[1]))
-        for pair in pool:
-            if len(chosen) >= limit or iran_count >= target_iran:
-                break
-            if id(pair) in chosen_ids or not is_iran_article(pair[1]):
-                continue
-            chosen.append(pair)
-            chosen_ids.add(id(pair))
-            iran_count += 1
+            if need_livelihood and livelihood_pool:
+                selected = livelihood_pool[0]
+            elif need_iran and (non_livelihood_iran or iran_pool):
+                selected = (non_livelihood_iran or iran_pool)[0]
+            else:
+                used_categories = {category_for(pair[1]) for pair in chosen}
+                distinct = [
+                    pair for pair in pool
+                    if category_for(pair[1]) not in used_categories
+                ]
+                selected = (distinct or pool)[0]
 
-        # Add distinct topics before repeating any category.
-        used_categories = {category_for(pair[1]) for pair in chosen}
-        for pair in pool:
-            if len(chosen) >= limit:
-                break
-            if id(pair) in chosen_ids:
-                continue
-            category = category_for(pair[1])
-            if category not in used_categories:
-                chosen.append(pair)
-                chosen_ids.add(id(pair))
-                used_categories.add(category)
-        for pair in pool:
-            if len(chosen) >= limit:
-                break
-            if id(pair) not in chosen_ids:
-                chosen.append(pair)
-                chosen_ids.add(id(pair))
+            chosen.append(selected)
+            pool.remove(selected)
+            article = selected[1]
+            projected_history.append({
+                "iran": is_iran_article(article),
+                "livelihood": is_livelihood_article(article),
+                "publisher": article.get("publisher", ""),
+            })
+
         return chosen
     return select_balanced_articles(eligible, history, limit)
 
