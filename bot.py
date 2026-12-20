@@ -35,6 +35,10 @@ FEEDS = [
     ("Tabnak", "https://www.tabnak.ir/fa/rss/allnews", "Persian News"),
     ("Asr Iran", "https://www.asriran.com/fa/rss/allnews", "Persian News"),
     ("BBC Persian", "https://feeds.bbci.co.uk/persian/rss.xml", "Persian News"),
+    # Broaden the reporting pool; no single outlet is treated as the arbiter.
+    ("Radio Farda", "https://www.radiofarda.com/api/zrttpol-vomx-tpeoogpi", "Iran Persian Coverage"),
+    ("VOA Persian", "https://ir.voanews.com/api/zbtpil-vomx-tpeqiyp", "Iran Persian Coverage"),
+    ("Iran International", "https://www.iranintl.com/feed", "Iran Persian Coverage"),
 ]
 SEARCHES = [
     # Iran first: household economy, public benefits and daily-life changes.
@@ -185,8 +189,8 @@ PRIORITY_CATEGORIES = {
     "زندگی روزمره", "کار و جامعه",
 }
 
-# Editorial review mode: keep broad topic coverage and neutral ranking while the channel's
-# presentation and topic balance are being evaluated. No per-run publication cap.
+# Keep topic ranking neutral while the channel's presentation is being evaluated.
+# Rolling selection still prioritizes 40% livelihood and 80% Iran coverage.
 TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 5
 MAX_ARTICLE_AGE = timedelta(hours=6)
@@ -829,13 +833,23 @@ def is_unattributed_editorial_headline(article):
     title_norm = norm(title)
     if not any(contains_term(title_norm, term) for term in EDITORIALIZED_HEADLINE_TERMS):
         return False
-    if re.search(r"[:：]", title):
-        return False
     attribution = (
         "به گفته", "گفت", "اعلام کرد", "ادعا کرد", "اظهار کرد",
         "در بیانیه", "بیانیه", "به روایت", "گزارش داد",
     )
-    return not any(contains_term(title_norm, term) for term in attribution)
+    if any(contains_term(title_norm, term) for term in attribution):
+        return False
+    # A colon is attribution only when it introduces an identifiable speaker,
+    # not a generic editorial label such as "گزارش:" or "تحلیل:".
+    if re.search(r"[:：]", title):
+        prefix = clean(re.split(r"[:：]", title, maxsplit=1)[0])
+        generic_prefixes = {
+            "گزارش", "خبر", "تحلیل", "واکنش", "اظهارات", "روایت",
+            "یادداشت", "گفتگو", "گفت و گو", "بیانیه",
+        }
+        if 1 <= len(prefix.split()) <= 5 and norm(prefix) not in generic_prefixes:
+            return False
+    return True
 
 
 def score(article):
