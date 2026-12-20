@@ -541,11 +541,6 @@
   },
   "mix_history": [
     {
-      "at": "2026-12-20T15:01:03.600687+00:00",
-      "iran": true,
-      "livelihood": false
-    },
-    {
       "at": "2026-12-20T15:37:25.444944+00:00",
       "iran": true,
       "livelihood": true
@@ -640,6 +635,12 @@
       "iran": true,
       "livelihood": true,
       "publisher": "Khabar Online"
+    },
+    {
+      "at": "2026-12-20T20:16:25.524431+00:00",
+      "iran": true,
+      "livelihood": true,
+      "publisher": "ISNA"
     }
   ],
   "published": {
@@ -919,6 +920,7 @@
     "c74435728df12950ab593b49eb534ec1f6cfa0621855f04affdd5aeecb391dd1": "2026-12-19T19:39:40.485874+00:00",
     "c885db47923fd8de5dd4dfd75c9a24f94073c52b7b4704173ac5c873f1c9eba5": "2026-12-18T22:53:55.728136+00:00",
     "cab6b91e8dd09c09a42d9c15e7cf1a2a070f4899df0c05fbc902df76ff4e02fd": "2026-12-20T18:12:57.051278+00:00",
+    "cac16886075ced4fb538f3b86ff2e024d10e93e2a0bf1990fa15add701faac4d": "2026-12-20T20:16:25.524359+00:00",
     "cbc4ae7c7786895ddd81e1345e0e0c9cf930fc8c305f60bb884acc7e3eee6b7c": "2026-12-18T04:42:24.419596+00:00",
     "cc259752505a05c7358efb844cb2f31a96acdb027de9d90716da1a3e3ccfb459": "2026-12-19T03:01:40.885483+00:00",
     "cc6a36724d15682a11571a5ee6aa5902243f1034b35ed8fb7765fc3a6946fcc6": "2026-12-18T19:17:00.616147+00:00",
