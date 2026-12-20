@@ -615,6 +615,17 @@ def _history_is_recent(value, cutoff):
         return False
 
 
+def article_url_key(url):
+    """Stable source-URL identity, ignoring tracking parameters and fragments."""
+    if not url or not isinstance(url, str):
+        return ""
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return ""
+    canonical = (parsed.netloc.lower().removeprefix("www.") + parsed.path.rstrip("/")).casefold()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def image_key(url):
     """Stable image identity, ignoring tracking parameters and fragments."""
     if not url or not isinstance(url, str):
@@ -626,13 +637,16 @@ def image_key(url):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def same_story(title, history):
-    """Catch headline rewrites and cross-publisher copies of an already posted event."""
+def same_story(title, history, url=None):
+    """Catch headline rewrites, repeated source URLs and cross-publisher copies."""
     candidate = norm(title)
-    if not candidate:
+    candidate_url_key = article_url_key(url)
+    if not candidate and not candidate_url_key:
         return False
     candidate_tokens = set(candidate.split())
     for record in history:
+        if candidate_url_key and record.get("url_key") == candidate_url_key:
+            return True
         previous = norm(record.get("title", "")) if isinstance(record, dict) else ""
         if not previous:
             continue
@@ -1106,7 +1120,7 @@ def main():
         key = article_key(article)
         if key in published or key in seen:
             continue
-        if same_story(article.get("title", ""), story_history):
+        if same_story(article.get("title", ""), story_history, article.get("url")):
             print("DUPLICATE STORY BLOCKED:", article.get("title", "")[:120])
             continue
         article_date = article.get("date")
@@ -1207,7 +1221,7 @@ def main():
             telegram_send(token, chat_id, caption, image, video)
             published[article_key(article)] = now_utc().isoformat()
             published_at = now_utc().isoformat()
-            story_history.append({"title": clean(title_fa), "at": published_at})
+            story_history.append({"title": clean(title_fa), "url_key": article_url_key(article.get("url")), "at": published_at})
             story_history = story_history[-500:]
             state["story_history"] = story_history
             if image and candidate_image_key:
