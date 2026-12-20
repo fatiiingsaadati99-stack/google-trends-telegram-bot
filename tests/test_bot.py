@@ -199,6 +199,10 @@ class DuplicatePreventionTests(unittest.TestCase):
         history = [{"title": "قیمت دلار در بازار تهران افزایش یافت", "at": "2026-12-20T10:00:00+00:00"}]
         self.assertTrue(bot.same_story("افزایش قیمت دلار در بازار تهران", history))
 
+    def test_same_source_url_is_blocked_even_if_headline_changes(self):
+        history = [{"title": "عنوان قبلی", "url_key": bot.article_url_key("https://news.example/story?id=1"), "at": "2026-12-20T10:00:00+00:00"}]
+        self.assertTrue(bot.same_story("عنوان کاملاً متفاوت", history, "https://news.example/story?id=1&utm_source=rss"))
+
     def test_unrelated_story_is_not_blocked(self):
         history = [{"title": "قیمت دلار در بازار تهران افزایش یافت", "at": "2026-12-20T10:00:00+00:00"}]
         self.assertFalse(bot.same_story("تیم ملی والیبال به فینال رسید", history))
