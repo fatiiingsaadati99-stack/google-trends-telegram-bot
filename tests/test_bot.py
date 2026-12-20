@@ -130,15 +130,15 @@ class EditorialFormatTests(unittest.TestCase):
         self.assertIn("#قیمت_مواد_غذایی", caption)
 
     def test_caption_keeps_headline_body_and_hashtag_under_photo_limit(self):
-        story = article("گزارش تازه درباره قیمت کالاهای اساسی", "Iran Economy")
+        story = article("گزارش تازه درباره قیمت مواد غذایی", "Iran Economy")
         caption = bot.make_caption(
-            "گزارش تازه درباره قیمت کالاهای اساسی",
+            "گزارش تازه درباره قیمت مواد غذایی",
             ("قیمت کالاهای اساسی در بازار تغییر کرده است. " * 80),
             story,
             9,
         )
         self.assertLessEqual(len(caption), 950)
-        self.assertIn("<b>گزارش تازه درباره قیمت کالاهای اساسی</b>", caption)
+        self.assertIn("<b>گزارش تازه درباره قیمت مواد غذایی</b>", caption)
         self.assertIn("#قیمت_مواد_غذایی", caption)
         self.assertIn("نبض ترند | @TrendPulseFarsi", caption)
 
