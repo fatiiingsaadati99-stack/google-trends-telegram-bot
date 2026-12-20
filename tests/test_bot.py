@@ -118,6 +118,19 @@ class TemporaryReviewModeTests(unittest.TestCase):
         self.assertLess(bot.score(pro), 0)
         self.assertLess(bot.score(anti), 0)
 
+    def test_persian_reporting_pool_includes_multiple_editorial_sources(self):
+        publishers = {publisher for publisher, _, _ in bot.FEEDS}
+        self.assertIn("Radio Farda", publishers)
+        self.assertIn("VOA Persian", publishers)
+        self.assertIn("Iran International", publishers)
+        self.assertGreaterEqual(len(publishers), 10)
+
+    def test_generic_colon_does_not_bypass_editorial_headline_filter(self):
+        generic = article("گزارش: فروپاشی رژیم ایران نزدیک است", "Iran Politics")
+        attributed = article("مقدم‌فر: دشمن به دنبال این بود که رهبر انتخاب نشود", "Iran Politics")
+        self.assertTrue(bot.is_unattributed_editorial_headline(generic))
+        self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
+
     def test_recent_publisher_frequency_breaks_close_ranking_ties(self):
         frequently_used = article("گزارش اقتصادی تازه در ایران", "Iran Economy")
         frequently_used["publisher"] = "IRNA"
