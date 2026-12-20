@@ -108,6 +108,27 @@ class TemporaryReviewModeTests(unittest.TestCase):
         self.assertEqual(len(selected), 3)
         self.assertIn(world, [item[1] for item in selected])
 
+    def test_unattributed_editorial_headlines_are_rejected_on_both_sides(self):
+        pro = article("یادمان شهدای لامرد، روایتگر جنایت آمریکا و مقاومت ملت ایران است", "Iran Politics")
+        anti = article("فروپاشی رژیم ایران نزدیک است", "Iran Politics")
+        attributed = article("مقدم‌فر: دشمن به دنبال این بود که رهبر انتخاب نشود", "Iran Politics")
+        self.assertTrue(bot.is_unattributed_editorial_headline(pro))
+        self.assertTrue(bot.is_unattributed_editorial_headline(anti))
+        self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
+        self.assertLess(bot.score(pro), 0)
+        self.assertLess(bot.score(anti), 0)
+
+    def test_recent_publisher_frequency_breaks_close_ranking_ties(self):
+        frequently_used = article("گزارش اقتصادی تازه در ایران", "Iran Economy")
+        frequently_used["publisher"] = "IRNA"
+        less_used = article("گزارش اقتصادی دیگری در ایران", "Iran Economy")
+        less_used["publisher"] = "BBC Persian"
+        history = [{"publisher": "IRNA", "iran": True, "livelihood": False}] * 4
+        selected = bot.select_articles_for_run(
+            [(10, frequently_used), (9, less_used)], history, 1
+        )
+        self.assertEqual(selected[0][1]["publisher"], "BBC Persian")
+
     def test_publisher_caps_each_five_minute_run_to_one_post(self):
         items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
         limit = min(len(items), bot.MAX_POSTS_PER_RUN)
