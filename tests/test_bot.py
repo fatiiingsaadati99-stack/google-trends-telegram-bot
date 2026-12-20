@@ -75,7 +75,7 @@ class TemporaryReviewModeTests(unittest.TestCase):
         )
         self.assertEqual(
             [item[1]["title"] for item in selected],
-            [world["title"], sport["title"], iran["title"]],
+            [iran["title"], world["title"], sport["title"]],
         )
 
     def test_temporary_review_selects_distinct_topics_before_repeating(self):
@@ -96,6 +96,17 @@ class TemporaryReviewModeTests(unittest.TestCase):
         self.assertIn("ورزش", categories)
         self.assertIn("علم و فضا", categories)
         self.assertIn("محیط زیست و طبیعت", categories)
+
+    def test_livelihood_stories_get_priority_without_blocking_world_news(self):
+        livelihood = article("ثبت نام وام ودیعه مسکن آغاز شد", "Iran Benefits")
+        world = article("یک رویداد مهم در جهان", "World Major News")
+        iran_general = article("یک خبر اجتماعی مهم در ایران", "Iran General")
+        selected = bot.select_articles_for_run(
+            [(12, world), (11, iran_general), (10, livelihood)], [], 3
+        )
+        self.assertEqual(selected[0][1]["title"], livelihood["title"])
+        self.assertEqual(len(selected), 3)
+        self.assertIn(world, [item[1] for item in selected])
 
     def test_temporary_review_does_not_cap_eligible_stories_per_run(self):
         items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
@@ -160,6 +171,47 @@ class EditorialFormatTests(unittest.TestCase):
         self.assertLessEqual(len(caption), 950)
         self.assertIn("<b>گزارش تازه درباره قیمت مواد غذایی</b>", caption)
         self.assertIn("نبض ترند | @TrendPulseFarsi", caption)
+
+    def test_video_and_complete_caption_are_sent_in_one_request(self):
+        caption = "<b>تیتر خبر</b>\\n\\nمتن توضیحی خبر"
+        response = mock.Mock()
+        response.ok = True
+        response.json.return_value = {"ok": True}
+        with mock.patch.object(bot.SESSION, "post", return_value=response) as post:
+            self.assertTrue(bot.telegram_send(
+                "token", "@channel", caption,
+                video_url="https://cdn.example/clip.mp4",
+            ))
+        post.assert_called_once()
+        self.assertTrue(post.call_args.args[0].endswith("/sendVideo"))
+        self.assertEqual(post.call_args.kwargs["data"]["caption"], caption)
+
+    def test_video_failure_falls_back_to_photo_in_one_post(self):
+        failed = mock.Mock()
+        failed.ok = False
+        failed.text = "video unavailable"
+        ok = mock.Mock()
+        ok.ok = True
+        ok.json.return_value = {"ok": True}
+        with mock.patch.object(bot.SESSION, "post", side_effect=[failed, ok]) as post:
+            self.assertTrue(bot.telegram_send(
+                "token", "@channel", "caption",
+                image_url="https://cdn.example/photo.jpg",
+                video_url="https://cdn.example/clip.mp4",
+            ))
+        self.assertEqual(post.call_count, 2)
+        self.assertTrue(post.call_args.args[0].endswith("/sendPhoto"))
+
+    def test_rss_video_extraction_accepts_only_direct_mp4(self):
+        import xml.etree.ElementTree as ET
+        item = ET.fromstring(
+            '<item><enclosure url="https://cdn.example/clip.mp4" type="video/mp4"/></item>'
+        )
+        self.assertEqual(bot.video_from_rss(item), "https://cdn.example/clip.mp4")
+        player = ET.fromstring(
+            '<item><enclosure url="https://example.com/player" type="text/html"/></item>'
+        )
+        self.assertIsNone(bot.video_from_rss(player))
 
     def test_photo_and_complete_caption_are_sent_in_one_request(self):
         caption = "<b>تیتر خبر</b>\\n\\nمتن توضیحی خبر"
