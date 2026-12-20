@@ -810,7 +810,7 @@ def score(article):
 def make_caption(title_fa, detail_fa, article, points):
     """Build one compact, neutral, self-contained Persian Telegram post."""
     title_fa = clean(title_fa).strip(" -|")
-    title_fa = re.sub(r"(?:\\.{2,}|…+)\\s*$", "", title_fa).strip()
+    title_fa = re.sub(r"(?:\.{2,}|…+)\s*$", "", title_fa).strip()
     detail_fa = sanitize_article_text(detail_fa)
     category = category_for(article)
 
@@ -823,10 +823,10 @@ def make_caption(title_fa, detail_fa, article, points):
         detail_fa = ""
     if detail_fa:
         detail_fa = re.sub(
-            r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\\s*[:：-]\\s*",
+            r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\s*[:：-]\s*",
             "", detail_fa, flags=re.I
         )
-        detail_fa = re.sub(r"\\s+", " ", detail_fa).strip()
+        detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
 
     hashtags = hashtags_for(article, category)
     footer = "<i>نبض ترند | @TrendPulseFarsi</i>"
@@ -838,7 +838,7 @@ def make_caption(title_fa, detail_fa, article, points):
         if hashtags:
             parts.append(html.escape(hashtags))
         parts.append(footer)
-        return "\\n\\n".join(parts)
+        return "\n\n".join(parts)
 
     # Telegram photo captions are limited to 1024 characters. Keep every
     # element in one message and leave a safety margin for HTML/entities.
@@ -858,9 +858,7 @@ def make_caption(title_fa, detail_fa, article, points):
         if clipped:
             # Prefer a complete sentence whenever one fits in the available space.
             boundaries = [
-                match.end() for match in re.finditer(
-                    r"[.!?؟۔](?:[\\"'»)]*)?(?:\\s+|$)", clipped
-                )
+                match.end() for match in re.finditer(r"[.!?؟۔]\s+", clipped)
             ]
             if boundaries:
                 clipped = clipped[:boundaries[-1]].strip()
