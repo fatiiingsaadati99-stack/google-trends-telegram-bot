@@ -38,7 +38,7 @@ FEEDS = [
 ]
 SEARCHES = [
     # Iran first: household economy, public benefits and daily-life changes.
-    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR قیمت کالا OR قیمت مواد غذایی OR قیمت گوشت OR مرغ OR لبنیات OR نان OR تخم مرغ OR برنج OR روغن OR شکر OR حبوبات OR دارو OR مسکن OR اجاره OR اجاره بها OR رهن و اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی OR فولاد OR ذوب آهن) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Economy", '(ایران OR تهران) (قیمت دلار OR نرخ ارز OR قیمت طلا OR سکه OR تورم OR گرانی OR قیمت کالا OR قیمت پیاز OR قیمت سیب زمینی OR قیمت گوجه فرنگی OR قیمت میوه OR قیمت سبزی OR قیمت مواد غذایی OR قیمت گوشت OR مرغ OR لبنیات OR نان OR تخم مرغ OR برنج OR روغن OR شکر OR حبوبات OR دارو OR مسکن OR اجاره OR اجاره بها OR رهن و اجاره OR خودرو OR بنزین OR بورس OR بانک مرکزی OR فولاد OR ذوب آهن) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Benefits", '(ایران OR ایرانیان) (کالابرگ OR سبد کالا OR بسته معیشتی OR یارانه OR سهام عدالت OR سود سهام عدالت OR ثبت نام وام OR وام ازدواج OR وام فرزندآوری OR وام مسکن OR وام ودیعه مسکن OR نهضت ملی مسکن OR مسکن ملی OR حقوق OR دستمزد OR بازنشستگان OR عیدی OR بیمه) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Daily Life", '(ایران OR تهران) (تعطیلی مدارس OR تعطیلی ادارات OR قطعی برق OR قطعی آب OR قطعی گاز OR قطعی اینترنت OR آلودگی هوا OR سهمیه بنزین OR خدمات عمومی) when:24h', "fa", "IR", "IR:fa"),
     ("Iran Work and Society", '(ایران OR کارگران OR بازنشستگان) (افزایش حقوق OR حداقل دستمزد OR حقوق کارگران OR بن کارگری OR حق مسکن OR حق اولاد OR پایه سنوات OR عیدی کارگران OR استخدام OR تعدیل نیرو OR اعتراض صنفی OR قانون کار OR بیمه تامین اجتماعی OR مستمری بازنشستگان) when:24h', "fa", "IR", "IR:fa"),
@@ -108,7 +108,9 @@ CATEGORY_TERMS = {
         "دلار", "نرخ ارز", "قیمت طلا", "سکه", "تورم", "گرانی", "مسکن",
         "اجاره", "خودرو", "بنزین", "بورس", "بانک مرکزی", "نفت", "نرخ بهره",
         "برنج", "روغن", "شکر", "حبوبات", "تخم مرغ", "قیمت مواد غذایی",
-        "فولاد", "ذوب آهن",
+        "فولاد", "ذوب آهن", "قیمت پیاز", "پیاز", "سیب زمینی",
+        "گوجه فرنگی", "قیمت میوه", "میوه", "سبزیجات", "شهریه",
+        "کرایه تاکسی", "هزینه حمل و نقل", "بسته اینترنت", "قیمت لوازم خانگی",
         "inflation", "interest rates", "oil prices", "central bank",
         "food prices", "cost of living", "exchange rate", "gold price",
         "housing", "rent", "mortgage", "fuel price", "gasoline price",
@@ -161,6 +163,7 @@ CATEGORY_TERMS = {
     "ورزش": (
         "فوتبال", "والیبال", "بسکتبال", "قهرمانی", "تنیس", "فرمول یک",
         "المپیک", "جام جهانی", "لیگ قهرمانان", "جام حذفی",
+        "فوتسال", "لیگ برتر فوتسال", "فوتبال ساحلی", "فوتبال کارگری",
         "real madrid", "football", "soccer", "tennis", "nba",
         "championship", "formula 1", "olympics",
     ),
@@ -593,6 +596,10 @@ def category_for(article):
     # fallback, so a passing mention of politics/economy cannot hijack it.
     title = norm(article.get("title", ""))
     description = norm(article.get("description", ""))
+    # Resolve explicit sports headlines before industrial/economic words such
+    # as "فولاد" can misclassify a football/futsal result.
+    if any(contains_term(title, term) for term in CATEGORY_TERMS["ورزش"]):
+        return "ورزش"
     for source_text in (title, description):
         for category, terms in CATEGORY_TERMS.items():
             if any(contains_term(source_text, term) for term in terms):
@@ -628,6 +635,10 @@ LIVELIHOOD_TERMS = (
     "بیمه تامین اجتماعی", "قبض برق", "قبض گاز", "قیمت بنزین",
     "قیمت دلار", "نرخ ارز", "قیمت طلا", "قیمت تخم مرغ", "قیمت برنج",
     "قیمت روغن", "قیمت شکر", "قیمت حبوبات", "قیمت مواد غذایی",
+    "قیمت پیاز", "پیاز", "قیمت سیب زمینی", "سیب زمینی",
+    "قیمت گوجه فرنگی", "گوجه فرنگی", "قیمت میوه", "میوه",
+    "سبزیجات", "شهریه", "کرایه تاکسی", "هزینه حمل و نقل",
+    "بسته اینترنت", "قیمت لوازم خانگی", "کالاهای اساسی",
     "بن کارگری", "حق مسکن", "حق اولاد", "پایه سنوات", "عیدی کارگران",
     "هزینه درمان", "cost of living", "inflation", "food prices", "meat prices", "rent",
     "housing", "mortgage", "subsidy", "cash transfer", "welfare",
