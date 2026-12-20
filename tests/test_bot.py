@@ -153,7 +153,7 @@ class EditorialFormatTests(unittest.TestCase):
         self.assertTrue(post.call_args.args[0].endswith("/sendPhoto"))
         self.assertEqual(post.call_args.kwargs["data"]["caption"], caption)
 
-    def test_caption_separates_only_an_existing_direct_quote(self):
+    def test_caption_preserves_the_source_quote_without_adding_a_category_label(self):
         story = article("اظهارنظر مقام ایرانی", "Iran Politics")
         caption = bot.make_caption(
             "اظهارنظر مقام ایرانی",
@@ -161,8 +161,8 @@ class EditorialFormatTests(unittest.TestCase):
             story,
             9,
         )
-        self.assertIn("<blockquote>", caption)
-        self.assertIn("این یک نقل قول دقیق و قابل استناد است", caption)
+        self.assertIn("«این یک نقل قول دقیق و قابل استناد است»", caption)
+        self.assertTrue(caption.startswith("<b>اظهارنظر مقام ایرانی</b>"))
 
 
 if __name__ == "__main__":
