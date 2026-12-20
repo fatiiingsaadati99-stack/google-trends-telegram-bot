@@ -550,10 +550,14 @@ def article_key(article):
 
 
 def category_for(article):
-    text = norm(article["title"] + " " + article["description"])
-    for category, terms in CATEGORY_TERMS.items():
-        if any(norm(term) in text for term in terms):
-            return category
+    # The headline defines the story beat. Use description text only as a
+    # fallback, so a passing mention of politics/economy cannot hijack it.
+    title = norm(article.get("title", ""))
+    description = norm(article.get("description", ""))
+    for source_text in (title, description):
+        for category, terms in CATEGORY_TERMS.items():
+            if any(contains_term(source_text, term) for term in terms):
+                return category
 
     # Use the feed's editorial section as a fallback instead of labelling
     # every unclassified international story as politics.
