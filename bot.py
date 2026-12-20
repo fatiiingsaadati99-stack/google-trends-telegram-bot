@@ -274,7 +274,8 @@ def image_from_rss(item):
         if tag in ("thumbnail", "content", "enclosure"):
             url = node.attrib.get("url") or node.attrib.get("href")
             mime = node.attrib.get("type", "")
-            if url and (not mime or mime.startswith("image/")) and url.startswith("http"):
+            if (url and url.startswith("http") and not is_direct_mp4(url, mime)
+                    and (not mime or mime.startswith("image/"))):
                 return url
         if tag in ("description", "encoded") and node.text:
             match = re.search(r'<img[^>]+(?:src|data-src)=["\']([^"\']+)', node.text, re.I)
@@ -1077,6 +1078,7 @@ def main():
                 "| Iran:", is_iran_article(article),
                 "| livelihood:", is_livelihood_article(article),
                 "| category:", category,
+                "| publisher:", article["publisher"],
                 "| score:", round(points, 2),
                 "| image:", bool(image),
                 "| video:", bool(video),
