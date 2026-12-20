@@ -4,6 +4,7 @@
 import hashlib
 import html
 import json
+from collections import Counter
 import os
 import re
 import tempfile
@@ -44,6 +45,10 @@ SEARCHES = [
     ("Iran Politics and Public Affairs", '(ایران OR تهران) (دولت OR مجلس OR قانون OR تصمیم جدید OR انتخابات OR وزیر OR سیاست خارجی) when:24h', "fa", "IR", "IR:fa"),
     ("Iran General", '(ایران OR تهران) (حادثه OR زلزله OR سیل OR آتش سوزی OR سلامت OR آموزش OR اینترنت OR برق OR انرژی OR ذوب آهن OR فولاد مبارکه OR تولید فولاد) when:24h', "fa", "IR", "IR:fa"),
     ("Iran English Coverage", '(Iran OR Tehran) (economy OR currency OR inflation OR subsidy OR pension OR electricity OR internet OR conflict OR government) when:24h', "en-US", "US", "US:en"),
+    # Persian-language coverage from outside Iran helps prevent one domestic
+    # publisher ecosystem from defining the whole picture.
+    ("Iran Persian International Coverage", '(ایران OR تهران OR ایرانیان) (دولت OR سیاست OR اقتصاد OR اعتراض OR جنگ OR مذاکرات OR جامعه OR حقوق بشر) when:24h', "fa", "US", "US:fa"),
+    ("Iran Livelihood International Coverage", '(ایران OR ایرانیان) (کالابرگ OR یارانه OR وام OR اجاره OR مسکن OR قیمت دلار OR تورم OR حقوق OR بازنشستگان OR قیمت کالا) when:24h', "fa", "US", "US:fa"),
     ("Middle East and Security", '(Gaza OR Israel OR Lebanon OR Syria OR Iraq OR Yemen OR Iran) (war OR attack OR strike OR ceasefire OR explosion OR crisis OR negotiations) when:24h', "en", "AE", "AE:en"),
     ("World Major News", '(war OR attack OR explosion OR ceasefire OR earthquake OR flood OR election OR sanctions OR crisis OR disaster) when:24h', "en-US", "US", "US:en"),
     ("World Economy", '(dollar OR oil prices OR inflation OR interest rates OR central bank OR energy prices OR economy OR sanctions) when:24h', "en", "GB", "GB:en"),
@@ -683,7 +688,21 @@ def select_articles_for_run(eligible, history, limit):
     if TEMPORARY_REVIEW_MODE:
         if limit <= 0:
             return []
-        pool = list(eligible)
+        recent_publishers = Counter(
+            norm(item.get("publisher", ""))
+            for item in history[-12:]
+            if item.get("publisher")
+        )
+        # Small source-frequency penalty breaks close ranking ties in favor
+        # of publishers that have appeared less often recently.
+        pool = sorted(
+            eligible,
+            key=lambda pair: (
+                pair[0] - 0.45 * min(recent_publishers[norm(pair[1].get("publisher", ""))], 4),
+                pair[0],
+            ),
+            reverse=True,
+        )
         chosen = []
         chosen_ids = set()
 
@@ -785,12 +804,40 @@ def hashtags_for(article, category=None):
     """Hashtags are intentionally disabled to prevent irrelevant labels."""
     return ""
 
+EDITORIALIZED_HEADLINE_TERMS = (
+    "آمریکای جنایتکار", "جنایت آمریکا", "مقاومت ملت ایران",
+    "دشمن به دنبال", "طرح آمریکا برای تصرف", "ناکام گذاشت",
+    "شکست مفتضحانه", "پیروزی قاطع", "پاسخ کوبنده", "اقتدار بی نظیر",
+    "رژیم کودک کش", "حکومت جنایتکار", "رژیم جنایتکار",
+    "دیکتاتور خونخوار", "خائن", "وطن فروش", "فروپاشی رژیم",
+    "سرنگونی رژیم", "سقوط حتمی", "دیکتاتوری آخوندی",
+    "حکومت تروریستی", "رژیم سرکوبگر",
+)
+
+
+def is_unattributed_editorial_headline(article):
+    """Reject slogans/opinionated framing unless the headline attributes a claim."""
+    title = clean(article.get("title", ""))
+    title_norm = norm(title)
+    if not any(contains_term(title_norm, term) for term in EDITORIALIZED_HEADLINE_TERMS):
+        return False
+    if re.search(r"[:：]", title):
+        return False
+    attribution = (
+        "به گفته", "گفت", "اعلام کرد", "ادعا کرد", "اظهار کرد",
+        "در بیانیه", "بیانیه", "به روایت", "گزارش داد",
+    )
+    return not any(contains_term(title_norm, term) for term in attribution)
+
+
 def score(article):
     text = norm(article["title"] + " " + article["description"])
     title = norm(article["title"])
     if any(norm(term) in text for term in LOW_VALUE) or len(title) < 12:
         return -100
     if not trusted_url(article["url"], article["publisher"]):
+        return -100
+    if is_unattributed_editorial_headline(article):
         return -100
 
     category = category_for(article)
@@ -1070,6 +1117,7 @@ def main():
                 "at": now_utc().isoformat(),
                 "iran": is_iran_article(article),
                 "livelihood": is_livelihood_article(article),
+                "publisher": article.get("publisher", ""),
             })
             mix_history = mix_history[-20:]
             state["mix_history"] = mix_history
