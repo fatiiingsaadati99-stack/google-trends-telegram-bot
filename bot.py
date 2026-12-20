@@ -722,11 +722,9 @@ def select_balanced_articles(eligible, history, limit):
 
 def hashtags_for(article, category=None):
     """Create up to two hashtags only when the story text explicitly supports them."""
-    # The headline carries the strongest topic signal. A short description
-    # adds context without letting incidental mentions dominate the tags.
+    # Use the headline only. Description text can mention unrelated subjects
+    # in passing, so it must never introduce a hashtag by itself.
     title = norm(article.get("title", ""))
-    description = norm(article.get("description", ""))[:500]
-    text = title + " " + description
 
     rules = [
         ("#کالابرگ", ("کالابرگ", "food voucher")),
@@ -780,14 +778,9 @@ def hashtags_for(article, category=None):
     ]
 
     tags = []
-    # Match the headline first; only use the short description for a second
-    # tag. Incidental terms buried in an article cannot override its headline.
-    for source_text in (title, description):
-        for tag, terms in rules:
-            if tag not in tags and any(contains_term(source_text, term) for term in terms):
-                tags.append(tag)
-            if len(tags) >= 2:
-                break
+    for tag, terms in rules:
+        if any(contains_term(title, term) for term in terms):
+            tags.append(tag)
         if len(tags) >= 2:
             break
     return " ".join(tags)
