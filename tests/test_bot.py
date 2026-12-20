@@ -194,6 +194,26 @@ class HashtagTests(unittest.TestCase):
             self.assertEqual(bot.hashtags_for(story, "هر دسته‌ای"), "")
 
 
+class DuplicatePreventionTests(unittest.TestCase):
+    def test_same_story_is_blocked_when_headline_is_reworded(self):
+        history = [{"title": "قیمت دلار در بازار تهران افزایش یافت", "at": "2026-12-20T10:00:00+00:00"}]
+        self.assertTrue(bot.same_story("افزایش قیمت دلار در بازار تهران", history))
+
+    def test_unrelated_story_is_not_blocked(self):
+        history = [{"title": "قیمت دلار در بازار تهران افزایش یافت", "at": "2026-12-20T10:00:00+00:00"}]
+        self.assertFalse(bot.same_story("تیم ملی والیبال به فینال رسید", history))
+
+    def test_image_url_tracking_parameters_do_not_bypass_duplicate_check(self):
+        first = bot.image_key("https://cdn.example.com/news/photo.jpg?width=800&utm_source=rss")
+        second = bot.image_key("https://cdn.example.com/news/photo.jpg?width=1200&ref=feed")
+        self.assertEqual(first, second)
+
+    def test_different_image_files_have_different_keys(self):
+        first = bot.image_key("https://cdn.example.com/news/photo-one.jpg")
+        second = bot.image_key("https://cdn.example.com/news/photo-two.jpg")
+        self.assertNotEqual(first, second)
+
+
 class MatchingTests(unittest.TestCase):
     def test_matching_uses_whole_terms(self):
         self.assertFalse(bot.contains_term("industrial production rises", "rial"))
