@@ -78,6 +78,25 @@ class TemporaryReviewModeTests(unittest.TestCase):
             [world["title"], sport["title"], iran["title"]],
         )
 
+    def test_temporary_review_selects_distinct_topics_before_repeating(self):
+        stories = [
+            article("اظهارنظر وزیر درباره سیاست خارجی", "Iran Politics"),
+            article("تیم ملی فوتبال به فینال رسید", "Iran Sports"),
+            article("کشف علمی تازه در حوزه فضا", "World Science and Technology"),
+            article("آلودگی هوای شهرها افزایش یافت", "World Environment and Society"),
+            article("جشنواره سینمایی بین المللی آغاز شد", "World Arts and Entertainment"),
+        ]
+        selected = bot.select_articles_for_run(
+            [(20 - i, story) for i, story in enumerate(stories)],
+            [],
+            4,
+        )
+        categories = [bot.category_for(item[1]) for item in selected]
+        self.assertEqual(len(categories), len(set(categories)))
+        self.assertIn("ورزش", categories)
+        self.assertIn("علم و فضا", categories)
+        self.assertIn("محیط زیست و طبیعت", categories)
+
     def test_temporary_review_limits_per_run_to_four(self):
         items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
         selected = bot.select_articles_for_run(items, [], bot.MAX_POSTS_PER_RUN)
@@ -105,7 +124,7 @@ class HashtagTests(unittest.TestCase):
         story = article("Rice prices rise in Iran", "Iran Economy")
         tags = bot.hashtags_for(story, "اقتصاد و بازار")
         self.assertIn("#قیمت_مواد_غذایی", tags)
-        self.assertIn("#ایران", tags)
+        self.assertNotIn("#ایران", tags)
         self.assertNotIn("#فوتبال", tags)
 
     def test_lebanon_war_story_gets_location_specific_tag(self):
@@ -119,8 +138,31 @@ class HashtagTests(unittest.TestCase):
         story = article("بن کارگری و حق مسکن کارگران افزایش یافت", "Iran Work and Society")
         tags = bot.hashtags_for(story, "حمایت‌های دولتی و معیشت")
         self.assertIn("#حقوق_کارگران", tags)
-        self.assertIn("#ایران", tags)
+        self.assertNotIn("#ایران", tags)
 
+
+    def test_generic_category_does_not_create_an_unrelated_hashtag(self):
+        story = article("اظهارنظر کوتاه یک مقام", "Iran Politics")
+        self.assertEqual(bot.hashtags_for(story, "سیاست و جهان"), "")
+
+    def test_economy_category_alone_does_not_create_economy_hashtag(self):
+        story = article("یک جشنواره فرهنگی در شهر برگزار شد")
+        self.assertEqual(bot.hashtags_for(story, "اقتصاد و بازار"), "")
+
+    def test_headline_topic_wins_over_incidental_description_terms(self):
+        story = article(
+            "قهرمانی تنیسور ایرانی در مسابقات جهانی",
+            description="در حاشیه این رویداد درباره فوتبال هم صحبت شد.",
+        )
+        tags = bot.hashtags_for(story, "ورزش")
+        self.assertIn("#تنیس", tags)
+        self.assertNotIn("#فوتبال", tags)
+
+    def test_science_and_environment_have_specific_tags(self):
+        science = article("کشف علمی تازه در حوزه فضا")
+        environment = article("آلودگی هوای شهرها افزایش یافت")
+        self.assertIn("#فضا", bot.hashtags_for(science))
+        self.assertIn("#محیط_زیست", bot.hashtags_for(environment))
 
     def test_known_iranian_publisher_is_trusted(self):
         story = article("Iranian household prices update")
