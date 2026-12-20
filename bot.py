@@ -2,6 +2,7 @@
 """Trend Pulse: Persian news publisher using free RSS sources."""
 
 import hashlib
+from difflib import SequenceMatcher
 import html
 import json
 from collections import Counter
@@ -563,9 +564,16 @@ def load_state():
     mix_history = data.get("mix_history", [])
     if not isinstance(mix_history, list):
         mix_history = []
+    story_history = data.get("story_history", [])
+    if not isinstance(story_history, list):
+        story_history = []
+    image_history = data.get("image_history", [])
+    if not isinstance(image_history, list):
+        image_history = []
     return {
         "published": published, "seen": seen,
         "_legacy_records": legacy_records, "mix_history": mix_history[-20:],
+        "story_history": story_history, "image_history": image_history,
     }
 
 
@@ -576,6 +584,8 @@ def save_state(state):
         "published": state.get("published", {}),
         "seen": state.get("seen", {}),
         "mix_history": state.get("mix_history", [])[-20:],
+        "story_history": state.get("story_history", [])[-500:],
+        "image_history": state.get("image_history", [])[-500:],
     }
     for key, value in state.get("_legacy_records", {}).items():
         if key in payload["published"]:
@@ -593,6 +603,46 @@ def save_state(state):
 
 def article_key(article):
     return hashlib.sha256(norm(article["title"]).encode("utf-8")).hexdigest()
+
+
+def _history_is_recent(value, cutoff):
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        return stamp >= cutoff
+    except (TypeError, ValueError):
+        return False
+
+
+def image_key(url):
+    """Stable image identity, ignoring tracking parameters and fragments."""
+    if not url or not isinstance(url, str):
+        return ""
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return ""
+    canonical = (parsed.netloc.lower().removeprefix("www.") + parsed.path.rstrip("/")).casefold()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def same_story(title, history):
+    """Catch headline rewrites and cross-publisher copies of an already posted event."""
+    candidate = norm(title)
+    if not candidate:
+        return False
+    candidate_tokens = set(candidate.split())
+    for record in history:
+        previous = norm(record.get("title", "")) if isinstance(record, dict) else ""
+        if not previous:
+            continue
+        if candidate == previous or SequenceMatcher(None, candidate, previous).ratio() >= 0.84:
+            return True
+        previous_tokens = set(previous.split())
+        union = candidate_tokens | previous_tokens
+        if union and len(candidate_tokens & previous_tokens) / len(union) >= 0.78:
+            return True
+    return False
 
 
 def category_for(article):
@@ -1013,6 +1063,17 @@ def main():
         key: value for key, value in state.get("_legacy_records", {}).items()
         if key in retained
     }
+    history_cutoff = current_time - timedelta(days=int(config.get("deduplication_days", 30)))
+    state["story_history"] = [
+        item for item in state.get("story_history", [])
+        if isinstance(item, dict) and item.get("title")
+        and _history_is_recent(item.get("at"), history_cutoff)
+    ][-500:]
+    state["image_history"] = [
+        item for item in state.get("image_history", [])
+        if isinstance(item, dict) and item.get("key")
+        and _history_is_recent(item.get("at"), history_cutoff)
+    ][-500:]
     seen_cutoff = current_time - SEEN_RETENTION
     retained_seen = {}
     for key, stamp in seen.items():
@@ -1039,9 +1100,14 @@ def main():
     candidates.extend(fetch_direct())
 
     unique = {}
+    story_history = state.setdefault("story_history", [])
+    image_history = state.setdefault("image_history", [])
     for article in candidates:
         key = article_key(article)
         if key in published or key in seen:
+            continue
+        if same_story(article.get("title", ""), story_history):
+            print("DUPLICATE STORY BLOCKED:", article.get("title", "")[:120])
             continue
         article_date = article.get("date")
         # Require a verifiable publication date and ignore stale RSS backlog.
@@ -1125,6 +1191,11 @@ def main():
         caption = make_caption(title_fa, detail_fa, article, points)
         text_for_image = norm(article["title"] + " " + article["description"])
         image = article["image"] or page_image
+        candidate_image_key = image_key(image)
+        if candidate_image_key and any(item.get("key") == candidate_image_key for item in image_history):
+            print("REUSED IMAGE BLOCKED; publishing story without photo:", article["title"][:100])
+            image = None
+            candidate_image_key = ""
         video = article.get("video") or page_video
         image_worthy = (
             category == "جنگ و امنیت"
@@ -1135,6 +1206,14 @@ def main():
         try:
             telegram_send(token, chat_id, caption, image, video)
             published[article_key(article)] = now_utc().isoformat()
+            published_at = now_utc().isoformat()
+            story_history.append({"title": clean(title_fa), "at": published_at})
+            story_history = story_history[-500:]
+            state["story_history"] = story_history
+            if image and candidate_image_key:
+                image_history.append({"key": candidate_image_key, "at": published_at})
+                image_history = image_history[-500:]
+                state["image_history"] = image_history
             mix_history.append({
                 "at": now_utc().isoformat(),
                 "iran": is_iran_article(article),
