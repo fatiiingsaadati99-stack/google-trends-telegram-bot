@@ -151,6 +151,12 @@ class TemporaryReviewModeTests(unittest.TestCase):
 
 
 class IranCategoryTests(unittest.TestCase):
+    def test_food_price_news_is_livelihood_and_futsal_is_sports(self):
+        onion_prices = article("کاهش قیمت پیاز در مشهد", "Iran Economy")
+        futsal = article("پیروزی فولاد هرمزگان در لیگ برتر فوتسال", "Iran Sports")
+        self.assertTrue(bot.is_livelihood_article(onion_prices))
+        self.assertEqual(bot.category_for(futsal), "ورزش")
+
     def test_headline_category_is_not_overridden_by_description_mentions(self):
         story = article(
             "قهرمانی در مسابقات تنیس جهانی",
