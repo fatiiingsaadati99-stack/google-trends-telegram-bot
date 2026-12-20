@@ -776,10 +776,14 @@ def hashtags_for(article, category=None):
     ]
 
     tags = []
-    for tag, terms in rules:
-        if any(contains_term(text, term) for term in terms):
-            if tag not in tags:
+    # Match the headline first; only use the short description for a second
+    # tag. Incidental terms buried in an article cannot override its headline.
+    for source_text in (title, description):
+        for tag, terms in rules:
+            if tag not in tags and any(contains_term(source_text, term) for term in terms):
                 tags.append(tag)
+            if len(tags) >= 2:
+                break
         if len(tags) >= 2:
             break
     return " ".join(tags)
