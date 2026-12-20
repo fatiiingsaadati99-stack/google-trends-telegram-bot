@@ -104,6 +104,13 @@ class TemporaryReviewModeTests(unittest.TestCase):
 
 
 class IranCategoryTests(unittest.TestCase):
+    def test_headline_category_is_not_overridden_by_description_mentions(self):
+        story = article(
+            "قهرمانی تنیسور ایرانی در مسابقات جهانی",
+            description="این خبر در حالی منتشر شده که دولت درباره اقتصاد نیز جلسه داشت.",
+        )
+        self.assertEqual(bot.category_for(story), "ورزش")
+
     def test_iran_general_feed_is_not_labeled_as_world_news(self):
         story = article("گزارش مهم از ایران", "Iran General")
         self.assertEqual(bot.category_for(story), "اخبار ایران")
