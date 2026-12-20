@@ -808,11 +808,12 @@ def score(article):
 
 
 def make_caption(title_fa, detail_fa, article, points):
-    """Editorial Persian news layout: clear kicker, strong headline, readable body."""
+    """Build one compact, neutral, self-contained Persian Telegram post."""
     title_fa = clean(title_fa).strip(" -|")
-    title_fa = re.sub(r"(?:\.{2,}|…+)\s*$", "", title_fa).strip()
+    title_fa = re.sub(r"(?:\\.{2,}|…+)\\s*$", "", title_fa).strip()
     detail_fa = sanitize_article_text(detail_fa)
     category = category_for(article)
+
     if not title_fa:
         title_fa = clean(article["title"])
     if len(title_fa) > 180:
@@ -822,110 +823,77 @@ def make_caption(title_fa, detail_fa, article, points):
         detail_fa = ""
     if detail_fa:
         detail_fa = re.sub(
-            r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\s*[:：-]\s*",
+            r"^(جزئیات|خلاصه خبر|چه اتفاقی افتاده است)\\s*[:：-]\\s*",
             "", detail_fa, flags=re.I
         )
-        detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
-
-    # The full text is sent as a separate Telegram message (4096-character limit).
-    if len(detail_fa) > 2700:
-        excerpt = detail_fa[:2700]
-        boundaries = [
-            m.end() for m in re.finditer(
-                r"[.!?؟۔](?:[\"'»)]*)?(?:\s+|$)", excerpt
-            )
-        ]
-        detail_fa = (
-            excerpt[:boundaries[-1]].strip() if boundaries
-            else excerpt.rsplit(" ", 1)[0].rstrip(" ،؛:") + "…"
-        )
-
-    category_icons = {
-        "حمایت‌های دولتی و معیشت": "🧾",
-        "اقتصاد و بازار": "📊",
-        "جنگ و امنیت": "🌍",
-        "جرم و قضایی": "⚖️",
-        "زندگی روزمره": "🏙️",
-        "کار و جامعه": "👥",
-        "سلامت و آموزش": "🏥",
-        "فناوری و علم": "💡",
-        "ورزش و فرهنگ": "🎭",
-        "اخبار ایران": "📰",
-        "اخبار جهان": "🌐",
-    }
-    icon = category_icons.get(category, "📰")
-    if is_livelihood_article(article):
-        kicker = "🇮🇷 معیشت و اقتصاد"
-    elif is_iran_article(article):
-        kicker = "🇮🇷 ایران"
-    else:
-        kicker = "🌐 جهان"
-
-    urgency_terms = ("جنگ", "حمله", "انفجار", "زلزله", "آتش سوزی", "فوری", "ترور")
-    is_urgent = any(contains_term(article.get("title", ""), term) for term in urgency_terms)
-    kicker = ("🔴 خبر فوری  |  " if is_urgent and points >= 8 else icon + " ") + kicker
-    parts = [f"<b>{html.escape(kicker)}</b>", f"<b>{html.escape(title_fa)}</b>"]
-
-    if detail_fa:
-        quote = re.search(r"«([^»]{12,220})»", detail_fa)
-        if quote:
-            before = detail_fa[:quote.start()].strip(" ،؛:—-")
-            quoted = quote.group(1).strip()
-            after = detail_fa[quote.end():].strip(" ،؛:—-")
-            if before:
-                parts.append(html.escape(before))
-            parts.append("💬 <blockquote>" + html.escape(quoted) + "</blockquote>")
-            if after:
-                parts.append(html.escape(after))
-        else:
-            sentences = re.split(r"(?<=[.!?؟۔])\s+", detail_fa)
-            if len(sentences) > 1:
-                parts.append("▪️ " + html.escape(sentences[0]))
-                if len(sentences) > 2:
-                    parts.append("\n".join(html.escape(x) for x in sentences[1:]))
-                else:
-                    parts.append(html.escape(sentences[1]))
-            else:
-                parts.append(html.escape(detail_fa))
+        detail_fa = re.sub(r"\\s+", " ", detail_fa).strip()
 
     hashtags = hashtags_for(article, category)
-    if hashtags:
-        parts.append(html.escape(hashtags))
-    parts.append("<i>نبض ترند | @TrendPulseFarsi</i>")
-    return "\n\n".join(parts)
+    footer = "<i>نبض ترند | @TrendPulseFarsi</i>"
+
+    def render(body):
+        parts = [f"<b>{html.escape(title_fa)}</b>"]
+        if body:
+            parts.append(html.escape(body))
+        if hashtags:
+            parts.append(html.escape(hashtags))
+        parts.append(footer)
+        return "\\n\\n".join(parts)
+
+    # Telegram photo captions are limited to 1024 characters. Keep every
+    # element in one message and leave a safety margin for HTML/entities.
+    caption = render(detail_fa)
+    limit = 950
+    if len(caption) > limit and detail_fa:
+        low, high = 0, len(detail_fa)
+        while low < high:
+            middle = (low + high + 1) // 2
+            candidate = detail_fa[:middle].rsplit(" ", 1)[0].rstrip(" ،؛:—-")
+            if candidate and len(render(candidate + "…")) <= limit:
+                low = middle
+            else:
+                high = middle - 1
+
+        clipped = detail_fa[:low].rsplit(" ", 1)[0].rstrip(" ،؛:—-")
+        if clipped:
+            # Prefer a complete sentence whenever one fits in the available space.
+            boundaries = [
+                match.end() for match in re.finditer(
+                    r"[.!?؟۔](?:[\\"'»)]*)?(?:\\s+|$)", clipped
+                )
+            ]
+            if boundaries:
+                clipped = clipped[:boundaries[-1]].strip()
+            caption = render(clipped + ("…" if len(clipped) < len(detail_fa) else ""))
+        else:
+            caption = render("")
+
+    return caption
 
 
 def telegram_send(token, chat_id, caption, image_url=None):
+    """Send the complete story as exactly one Telegram message."""
     base = f"https://api.telegram.org/bot{token}/"
-    message_text = caption
     if image_url:
         try:
-            # Pair the image with the headline in one Telegram post.
-            # Continue the article below only when the body exceeds caption limits.
-            blocks = caption.split("\n\n")
-            photo_caption = "\n\n".join(blocks[:2])
-            remainder = "\n\n".join(blocks[2:]).strip()
             response = SESSION.post(base + "sendPhoto", data={
                 "chat_id": chat_id, "photo": image_url,
-                "caption": photo_caption, "parse_mode": "HTML",
+                "caption": caption, "parse_mode": "HTML",
             }, timeout=30)
             if response.ok and response.json().get("ok"):
-                if not remainder:
-                    return True
-                message_text = remainder
-            else:
-                print("INFO: photo send failed; sending full text:", response.text[:250])
+                return True
+            print("INFO: photo send failed; falling back to one text post:", response.text[:250])
         except Exception as exc:
-            print("INFO: photo send exception; sending full text:", exc)
+            print("INFO: photo send exception; falling back to one text post:", exc)
+
     response = SESSION.post(base + "sendMessage", data={
-        "chat_id": chat_id, "text": message_text, "parse_mode": "HTML",
+        "chat_id": chat_id, "text": caption, "parse_mode": "HTML",
         "disable_web_page_preview": "true",
     }, timeout=30)
     response.raise_for_status()
     if not response.json().get("ok"):
         raise RuntimeError("Telegram rejected message: " + response.text[:250])
     return True
-
 
 def main():
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
