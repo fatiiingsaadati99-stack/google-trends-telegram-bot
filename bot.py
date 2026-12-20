@@ -140,6 +140,7 @@ CATEGORY_TERMS = {
     ),
     "محیط زیست و طبیعت": (
         "محیط زیست", "تغییرات اقلیمی", "خشکسالی", "حیات وحش", "آلودگی هوا",
+        "آلودگی هوای", "آلودگی شهرها",
         "آتش سوزی جنگل", "بحران آب", "environment", "climate change",
         "wildlife", "drought", "forest fire",
     ),
@@ -282,6 +283,29 @@ def image_from_rss(item):
     return None
 
 
+def is_direct_mp4(url, mime=""):
+    """Only hand Telegram direct MP4 media URLs, never player pages or embeds."""
+    if not url or not url.startswith(("http://", "https://")):
+        return False
+    path = urlparse(url).path.lower()
+    return mime.lower().split(";", 1)[0].strip() == "video/mp4" or path.endswith(".mp4")
+
+
+def video_from_rss(item):
+    """Extract a direct MP4 enclosure/media URL; ignore player and embed pages."""
+    for node in item.iter():
+        tag = node.tag.rsplit("}", 1)[-1].lower()
+        if tag not in ("enclosure", "content"):
+            continue
+        url = node.attrib.get("url") or node.attrib.get("href")
+        mime = node.attrib.get("type", "")
+        medium = node.attrib.get("medium", "").lower()
+        if url and (medium == "video" or is_direct_mp4(url, mime)):
+            if is_direct_mp4(url, mime):
+                return url
+    return None
+
+
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -408,10 +432,20 @@ def article_details(url):
             image = "https:" + image
         if image and not image.startswith("http"):
             image = None
-        return text[:3500], image
+        video = (
+            parser.meta.get("og:video:secure_url")
+            or parser.meta.get("og:video")
+            or parser.meta.get("twitter:player:stream")
+        )
+        if video and video.startswith("//"):
+            video = "https:" + video
+        video_type = parser.meta.get("og:video:type", "")
+        if not is_direct_mp4(video, video_type):
+            video = None
+        return text[:3500], image, video
     except Exception as exc:
         print("INFO: article page unavailable:", exc)
-        return "", None
+        return "", None, None
 
 
 def fetch_google(group):
@@ -435,7 +469,7 @@ def fetch_google(group):
         articles.append({
             "title": title, "description": clean(xml_text(item, "description")),
             "url": url, "date": pubdate, "publisher": publisher,
-            "image": image_from_rss(item), "group": name,
+            "image": image_from_rss(item), "video": video_from_rss(item), "group": name,
         })
     return articles
 
@@ -461,7 +495,7 @@ def fetch_direct():
                 articles.append({
                     "title": title, "description": description,
                     "url": link, "date": pubdate, "publisher": publisher,
-                    "image": image_from_rss(item), "group": group,
+                    "image": image_from_rss(item), "video": video_from_rss(item), "group": group,
                 })
         except Exception as exc:
             print("INFO: Persian RSS unavailable", publisher, exc)
@@ -643,27 +677,54 @@ def is_livelihood_article(article):
 
 
 def select_articles_for_run(eligible, history, limit):
-    """Use category diversity during visual review; restore rolling mix afterwards."""
+    """Prefer Iranian household-economy news while keeping other beats in view."""
     if TEMPORARY_REVIEW_MODE:
-        # First pass: choose the highest-ranked story from each distinct topic.
-        # This prevents politics/security/economy from occupying every slot.
+        if limit <= 0:
+            return []
+        pool = list(eligible)
         chosen = []
-        used_categories = set()
-        remaining = []
-        for pair in eligible:
-            category = category_for(pair[1])
-            if category not in used_categories and len(chosen) < limit:
+        chosen_ids = set()
+
+        # Soft targets: aim for 40% livelihoods and 80% Iran when available.
+        # Missing Iranian stories never block all other useful news.
+        target_livelihood = int(limit * 0.40 + 0.999999)
+        target_iran = int(limit * 0.80 + 0.999999)
+
+        for pair in pool:
+            if len(chosen) >= target_livelihood:
+                break
+            if is_livelihood_article(pair[1]):
                 chosen.append(pair)
-                used_categories.add(category)
-            else:
-                remaining.append(pair)
-        # If fewer distinct categories exist in the current batch, fill the
-        # remaining slots with the next eligible stories.
-        for pair in remaining:
+                chosen_ids.add(id(pair))
+
+        iran_count = sum(1 for pair in chosen if is_iran_article(pair[1]))
+        for pair in pool:
+            if len(chosen) >= limit or iran_count >= target_iran:
+                break
+            if id(pair) in chosen_ids or not is_iran_article(pair[1]):
+                continue
+            chosen.append(pair)
+            chosen_ids.add(id(pair))
+            iran_count += 1
+
+        # Add distinct topics before repeating any category.
+        used_categories = {category_for(pair[1]) for pair in chosen}
+        for pair in pool:
             if len(chosen) >= limit:
                 break
-            if pair not in chosen:
+            if id(pair) in chosen_ids:
+                continue
+            category = category_for(pair[1])
+            if category not in used_categories:
                 chosen.append(pair)
+                chosen_ids.add(id(pair))
+                used_categories.add(category)
+        for pair in pool:
+            if len(chosen) >= limit:
+                break
+            if id(pair) not in chosen_ids:
+                chosen.append(pair)
+                chosen_ids.add(id(pair))
         return chosen
     return select_balanced_articles(eligible, history, limit)
 
@@ -815,9 +876,23 @@ def make_caption(title_fa, detail_fa, article, points):
     return caption
 
 
-def telegram_send(token, chat_id, caption, image_url=None):
-    """Send the complete story as exactly one Telegram message."""
+def telegram_send(token, chat_id, caption, image_url=None, video_url=None):
+    """Send video/photo and its complete caption as exactly one Telegram message."""
     base = f"https://api.telegram.org/bot{token}/"
+
+    if video_url and is_direct_mp4(video_url):
+        try:
+            response = SESSION.post(base + "sendVideo", data={
+                "chat_id": chat_id, "video": video_url,
+                "caption": caption, "parse_mode": "HTML",
+                "supports_streaming": "true",
+            }, timeout=45)
+            if response.ok and response.json().get("ok"):
+                return True
+            print("INFO: video send failed; trying photo/text fallback:", response.text[:250])
+        except Exception as exc:
+            print("INFO: video send exception; trying photo/text fallback:", exc)
+
     if image_url:
         try:
             response = SESSION.post(base + "sendPhoto", data={
@@ -838,6 +913,7 @@ def telegram_send(token, chat_id, caption, image_url=None):
     if not response.json().get("ok"):
         raise RuntimeError("Telegram rejected message: " + response.text[:250])
     return True
+
 
 def main():
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -949,7 +1025,7 @@ def main():
 
     sent = 0
     for points, article in selected:
-        body, page_image = article_details(article["url"])
+        body, page_image, page_video = article_details(article["url"])
         detail_source = complete_detail(body) or complete_detail(article["description"])
         if not has_clear_story(article["title"], detail_source):
             seen[article_key(article)] = current_time.isoformat()
@@ -976,6 +1052,7 @@ def main():
         caption = make_caption(title_fa, detail_fa, article, points)
         text_for_image = norm(article["title"] + " " + article["description"])
         image = article["image"] or page_image
+        video = article.get("video") or page_video
         image_worthy = (
             category == "جنگ و امنیت"
             or any(norm(term) in text_for_image for term in IMAGE_PRIORITY)
@@ -983,7 +1060,7 @@ def main():
         if not image_worthy:
             image = None
         try:
-            telegram_send(token, chat_id, caption, image)
+            telegram_send(token, chat_id, caption, image, video)
             published[article_key(article)] = now_utc().isoformat()
             mix_history.append({
                 "at": now_utc().isoformat(),
@@ -1002,6 +1079,7 @@ def main():
                 "| category:", category,
                 "| score:", round(points, 2),
                 "| image:", bool(image),
+                "| video:", bool(video),
             )
         except Exception as exc:
             print("ERROR: Telegram publish failed:", exc)
