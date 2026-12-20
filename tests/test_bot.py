@@ -63,6 +63,27 @@ class IranMixTests(unittest.TestCase):
         self.assertEqual(selected, [])
 
 
+class TemporaryReviewModeTests(unittest.TestCase):
+    def test_temporary_mode_allows_world_and_non_economic_topics(self):
+        world = article("یک رویداد فرهنگی مهم در جهان", "World Society and Culture")
+        sport = article("قهرمانی تیم در مسابقات جهانی", "World Sports and Culture")
+        iran = article("قیمت برنج در ایران افزایش یافت", "Iran Economy")
+        selected = bot.select_articles_for_run(
+            [(12, world), (11, sport), (10, iran)],
+            [{"iran": False, "livelihood": False} for _ in range(20)],
+            3,
+        )
+        self.assertEqual(
+            [item[1]["title"] for item in selected],
+            [world["title"], sport["title"], iran["title"]],
+        )
+
+    def test_temporary_review_limits_per_run_to_four(self):
+        items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
+        selected = bot.select_articles_for_run(items, [], bot.MAX_POSTS_PER_RUN)
+        self.assertEqual(len(selected), 4)
+
+
 class IranCategoryTests(unittest.TestCase):
     def test_iran_general_feed_is_not_labeled_as_world_news(self):
         story = article("گزارش مهم از ایران", "Iran General")
