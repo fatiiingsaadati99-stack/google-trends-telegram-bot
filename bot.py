@@ -55,6 +55,16 @@ SEARCHES = [
     ("World Society and Culture", '(ورزش OR فوتبال OR سینما OR موسیقی OR بازیگر OR هنرمند OR جشنواره OR شبکه اجتماعی OR ویدئوی پربازدید OR وایرال OR فرهنگ OR گردشگری OR کتاب OR مد) when:24h', "fa", "IR", "IR:fa"),
     ("World Science and Environment", '(علم OR کشف علمی OR فضا OR ناسا OR محیط زیست OR تغییرات اقلیمی OR آلودگی OR حیات وحش OR حیوانات OR سلامت عمومی OR پزشکی OR فناوری) when:24h', "fa", "IR", "IR:fa"),
     ("World Daily Life and Trends", '(اتفاق مهم OR خبر پربازدید OR موضوع داغ OR ترند OR شبکه های اجتماعی OR اینترنت OR حمل و نقل OR آموزش OR زندگی روزمره OR گردشگری OR مصرف کنندگان) when:24h', "fa", "IR", "IR:fa"),
+    # Separate, focused Persian searches so non-political beats are not buried
+    # inside broad mixed queries. Persian coverage is required for publication.
+    ("Iran Sports", '(ورزش ایران OR فوتبال ایران OR تیم ملی OR لیگ برتر OR والیبال ایران OR بسکتبال ایران OR کشتی ایران OR مدال آور ایرانی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Arts and Entertainment", '(سینمای ایران OR فیلم ایرانی OR سریال ایرانی OR موسیقی ایران OR کنسرت OR خواننده ایرانی OR بازیگر ایرانی OR جشنواره فیلم OR تئاتر ایران) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Science and Technology", '(دانشمندان ایرانی OR دستاورد علمی ایران OR فناوری ایران OR هوش مصنوعی ایران OR استارتاپ ایرانی OR اینترنت ایران OR فضانوردی ایران) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Environment and Health", '(محیط زیست ایران OR آلودگی هوای ایران OR خشکسالی ایران OR حیات وحش ایران OR سلامت عمومی ایران OR کشف پزشکی ایران OR آموزش ایران) when:24h', "fa", "IR", "IR:fa"),
+    ("World Sports", '(جام جهانی OR لیگ قهرمانان OR فوتبال اروپا OR تنیس جهان OR فرمول یک OR المپیک OR مسابقات جهانی OR قهرمانی جهان) when:24h', "fa", "IR", "IR:fa"),
+    ("World Arts and Entertainment", '(سینمای جهان OR فیلم جدید OR اکران جهانی OR موسیقی جهان OR کنسرت جهانی OR بازیگر مشهور OR جشنواره بین المللی OR سریال پرمخاطب) when:24h', "fa", "IR", "IR:fa"),
+    ("World Science and Technology", '(کشف علمی OR دستاورد علمی OR هوش مصنوعی OR فناوری جدید OR ناسا OR اکتشاف فضایی OR پژوهش پزشکی OR اختراع جدید) when:24h', "fa", "IR", "IR:fa"),
+    ("World Environment and Society", '(تغییرات اقلیمی OR بلایای طبیعی OR زلزله جهان OR آتش سوزی جنگل OR حیات وحش OR بحران آب OR آلودگی هوا جهان OR حمل و نقل عمومی) when:24h', "fa", "IR", "IR:fa"),
 ]
 TRUSTED = (
     "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "dw.com",
@@ -125,18 +135,33 @@ CATEGORY_TERMS = {
     ),
     "سلامت و آموزش": (
         "بیماری", "سلامت", "دارو", "درمان", "بیمارستان", "مدارس",
-        "دانشگاه", "کنکور", "آموزش",
+        "دانشگاه", "کنکور", "آموزش", "health", "hospital", "medical",
+        "school", "university", "education",
     ),
-    "فناوری و علم": (
-        "هوش مصنوعی", "فناوری", "اینترنت", "ماهواره", "فضا", "علمی",
-        "امنیت سایبری", "اختلال اینترنت",
+    "محیط زیست و طبیعت": (
+        "محیط زیست", "تغییرات اقلیمی", "خشکسالی", "حیات وحش", "آلودگی هوا",
+        "آتش سوزی جنگل", "بحران آب", "environment", "climate change",
+        "wildlife", "drought", "forest fire",
     ),
-    "ورزش و فرهنگ": (
-        "فوتبال", "والیبال", "بسکتبال", "قهرمانی", "سینما", "فیلم",
-        "هنرمند", "بازیگر", "جشنواره", "رئال مادرید", "رئال اویلا",
-        "کوپا دل ری", "لالیگا", "لیگ قهرمانان", "جام حذفی",
-        "real madrid", "real avila", "copa del rey", "football",
-        "soccer", "tennis", "nba", "championship", "cup",
+    "علم و فضا": (
+        "کشف علمی", "دستاورد علمی", "پژوهش", "ناسا", "فضانوردی",
+        "اکتشاف فضایی", "space", "nasa", "scientific discovery", "research",
+    ),
+    "فناوری و اینترنت": (
+        "هوش مصنوعی", "فناوری", "تکنولوژی", "اینترنت", "ماهواره",
+        "امنیت سایبری", "اختلال اینترنت", "artificial intelligence",
+        "technology", "cybersecurity", "internet",
+    ),
+    "ورزش": (
+        "فوتبال", "والیبال", "بسکتبال", "قهرمانی", "تنیس", "فرمول یک",
+        "المپیک", "جام جهانی", "لیگ قهرمانان", "جام حذفی",
+        "real madrid", "football", "soccer", "tennis", "nba",
+        "championship", "formula 1", "olympics",
+    ),
+    "هنر و سرگرمی": (
+        "سینما", "فیلم", "هنرمند", "بازیگر", "جشنواره", "موسیقی",
+        "خواننده", "کنسرت", "تئاتر", "سریال", "اکران",
+        "cinema", "film", "actor", "festival", "music", "concert", "series",
     ),
     "سیاست و جهان": (
         "ترامپ", "دونالد ترامپ", "کنگره", "رئیس جمهور", "نخست وزیر",
@@ -616,11 +641,28 @@ def is_livelihood_article(article):
 
 
 def select_articles_for_run(eligible, history, limit):
-    """Temporary visual-review selection, or the normal rolling mix afterwards."""
+    """Use category diversity during visual review; restore rolling mix afterwards."""
     if TEMPORARY_REVIEW_MODE:
-        # Keep the ranking order, but do not let the future editorial mix
-        # suppress sports, culture, science, technology or world stories yet.
-        return list(eligible[:limit])
+        # First pass: choose the highest-ranked story from each distinct topic.
+        # This prevents politics/security/economy from occupying every slot.
+        chosen = []
+        used_categories = set()
+        remaining = []
+        for pair in eligible:
+            category = category_for(pair[1])
+            if category not in used_categories and len(chosen) < limit:
+                chosen.append(pair)
+                used_categories.add(category)
+            else:
+                remaining.append(pair)
+        # If fewer distinct categories exist in the current batch, fill the
+        # remaining slots with the next eligible stories.
+        for pair in remaining:
+            if len(chosen) >= limit:
+                break
+            if pair not in chosen:
+                chosen.append(pair)
+        return chosen
     return select_balanced_articles(eligible, history, limit)
 
 
@@ -803,19 +845,25 @@ def score(article):
         return -100
 
     category = category_for(article)
-    points = 3
-    if category in PRIORITY_CATEGORIES:
-        points += 4
-    elif category in ("سلامت و آموزش", "فناوری و علم"):
-        points += 2
+    if TEMPORARY_REVIEW_MODE:
+        # Temporary visual review: no political, security, economic or Iran
+        # category receives an artificial ranking advantage.
+        points = 5
     else:
-        points += 1
-    if is_livelihood_article(article):
-        points += 3
-    elif is_iran_article(article):
-        points += 2
-    if any(norm(term) in text for term in IMAGE_PRIORITY):
-        points += 1
+        points = 3
+        if category in PRIORITY_CATEGORIES:
+            points += 4
+        elif category in ("سلامت و آموزش", "فناوری و علم", "علم و فضا",
+                          "فناوری و اینترنت", "محیط زیست و طبیعت",
+                          "ورزش", "هنر و سرگرمی"):
+            points += 2
+        else:
+            points += 1
+        if is_livelihood_article(article):
+            points += 3
+        elif is_iran_article(article):
+            points += 2
+
     if len(article["description"]) >= 100:
         points += 1
     if article["date"]:
