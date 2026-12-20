@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import bot
 
@@ -114,7 +115,7 @@ class MatchingTests(unittest.TestCase):
 
 
 class EditorialFormatTests(unittest.TestCase):
-    def test_caption_has_editorial_kicker_and_bold_headline(self):
+    def test_caption_starts_with_headline_without_category_kicker(self):
         story = article("قیمت برنج در ایران افزایش یافت", "Iran Economy")
         caption = bot.make_caption(
             "قیمت برنج افزایش یافت",
@@ -122,9 +123,35 @@ class EditorialFormatTests(unittest.TestCase):
             story,
             9,
         )
-        self.assertIn("🇮🇷 معیشت و اقتصاد</b>", caption)
-        self.assertIn("<b>قیمت برنج افزایش یافت</b>", caption)
+        self.assertTrue(caption.startswith("<b>قیمت برنج افزایش یافت</b>"))
+        self.assertNotIn("معیشت و اقتصاد", caption)
+        self.assertNotIn("خبر فوری", caption)
         self.assertIn("قیمت برنج در بازار افزایش پیدا کرده است.", caption)
+        self.assertIn("#قیمت_مواد_غذایی", caption)
+
+    def test_caption_keeps_headline_body_and_hashtag_under_photo_limit(self):
+        story = article("گزارش تازه درباره قیمت کالاهای اساسی", "Iran Economy")
+        caption = bot.make_caption(
+            "گزارش تازه درباره قیمت کالاهای اساسی",
+            ("قیمت کالاهای اساسی در بازار تغییر کرده است. " * 80),
+            story,
+            9,
+        )
+        self.assertLessEqual(len(caption), 950)
+        self.assertIn("<b>گزارش تازه درباره قیمت کالاهای اساسی</b>", caption)
+        self.assertIn("#قیمت_مواد_غذایی", caption)
+        self.assertIn("نبض ترند | @TrendPulseFarsi", caption)
+
+    def test_photo_and_complete_caption_are_sent_in_one_request(self):
+        caption = "<b>تیتر خبر</b>\\n\\nمتن توضیحی خبر\\n\\n#خبر"
+        response = mock.Mock()
+        response.ok = True
+        response.json.return_value = {"ok": True}
+        with mock.patch.object(bot.SESSION, "post", return_value=response) as post:
+            self.assertTrue(bot.telegram_send("token", "@channel", caption, "https://img.example/photo.jpg"))
+        post.assert_called_once()
+        self.assertTrue(post.call_args.args[0].endswith("/sendPhoto"))
+        self.assertEqual(post.call_args.kwargs["data"]["caption"], caption)
 
     def test_caption_separates_only_an_existing_direct_quote(self):
         story = article("اظهارنظر مقام ایرانی", "Iran Politics")
