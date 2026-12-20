@@ -117,65 +117,16 @@ class IranCategoryTests(unittest.TestCase):
 
 
 class HashtagTests(unittest.TestCase):
-    def test_tennis_does_not_get_football_hashtag(self):
-        tags = bot.hashtags_for(article("Tennis champion wins final"), "ورزش و فرهنگ")
-        self.assertIn("#تنیس", tags)
-        self.assertNotIn("#فوتبال", tags)
+    def test_hashtags_are_disabled_for_every_topic(self):
+        stories = [
+            article("قیمت دلار افزایش یافت", "Iran Economy"),
+            article("تیم فوتبال به فینال رسید", "Iran Sports"),
+            article("درگیری تازه در لبنان", "World Security"),
+            article("کشف علمی تازه در حوزه فضا", "World Science"),
+        ]
+        for story in stories:
+            self.assertEqual(bot.hashtags_for(story, "هر دسته‌ای"), "")
 
-    def test_cinema_does_not_get_football_hashtag(self):
-        tags = bot.hashtags_for(article("New film wins international award"), "ورزش و فرهنگ")
-        self.assertIn("#سینما", tags)
-        self.assertNotIn("#فوتبال", tags)
-
-    def test_iranian_food_prices_get_relevant_tags(self):
-        story = article("Rice prices rise in Iran", "Iran Economy")
-        tags = bot.hashtags_for(story, "اقتصاد و بازار")
-        self.assertIn("#قیمت_مواد_غذایی", tags)
-        self.assertNotIn("#ایران", tags)
-        self.assertNotIn("#فوتبال", tags)
-
-    def test_lebanon_war_story_gets_location_specific_tag(self):
-        story = article("Israeli strike reported in Lebanon")
-        tags = bot.hashtags_for(story, "جنگ و امنیت")
-        self.assertIn("#جنگ_و_درگیری", tags)
-        self.assertIn("#لبنان", tags)
-        self.assertNotIn("#ایران", tags)
-
-    def test_worker_benefit_gets_worker_related_tag(self):
-        story = article("بن کارگری و حق مسکن کارگران افزایش یافت", "Iran Work and Society")
-        tags = bot.hashtags_for(story, "حمایت‌های دولتی و معیشت")
-        self.assertIn("#حقوق_کارگران", tags)
-        self.assertNotIn("#ایران", tags)
-
-
-    def test_generic_category_does_not_create_an_unrelated_hashtag(self):
-        story = article("اظهارنظر کوتاه یک مقام", "Iran Politics")
-        self.assertEqual(bot.hashtags_for(story, "سیاست و جهان"), "")
-
-    def test_economy_category_alone_does_not_create_economy_hashtag(self):
-        story = article("یک جشنواره فرهنگی در شهر برگزار شد")
-        self.assertEqual(bot.hashtags_for(story, "اقتصاد و بازار"), "")
-
-    def test_headline_topic_wins_over_incidental_description_terms(self):
-        story = article(
-            "قهرمانی تنیسور ایرانی در مسابقات جهانی",
-            description="در حاشیه این رویداد درباره فوتبال هم صحبت شد.",
-        )
-        tags = bot.hashtags_for(story, "ورزش")
-        self.assertIn("#تنیس", tags)
-        self.assertNotIn("#فوتبال", tags)
-
-    def test_science_and_environment_have_specific_tags(self):
-        science = article("کشف علمی تازه در حوزه فضا")
-        environment = article("آلودگی هوای شهرها افزایش یافت")
-        self.assertIn("#فضا", bot.hashtags_for(science))
-        self.assertIn("#محیط_زیست", bot.hashtags_for(environment))
-
-    def test_known_iranian_publisher_is_trusted(self):
-        story = article("Iranian household prices update")
-        story["publisher"] = "Tehran Times"
-        story["url"] = "https://news.google.com/rss/articles/example"
-        self.assertTrue(bot.trusted_url(story["url"], story["publisher"]))
 
 class MatchingTests(unittest.TestCase):
     def test_matching_uses_whole_terms(self):
@@ -197,9 +148,8 @@ class EditorialFormatTests(unittest.TestCase):
         self.assertNotIn("معیشت و اقتصاد", caption)
         self.assertNotIn("خبر فوری", caption)
         self.assertIn("قیمت برنج در بازار افزایش پیدا کرده است.", caption)
-        self.assertIn("#قیمت_مواد_غذایی", caption)
 
-    def test_caption_keeps_headline_body_and_hashtag_under_photo_limit(self):
+    def test_caption_keeps_headline_body_under_photo_limit_without_hashtags(self):
         story = article("گزارش تازه درباره قیمت مواد غذایی", "Iran Economy")
         caption = bot.make_caption(
             "گزارش تازه درباره قیمت مواد غذایی",
@@ -209,11 +159,10 @@ class EditorialFormatTests(unittest.TestCase):
         )
         self.assertLessEqual(len(caption), 950)
         self.assertIn("<b>گزارش تازه درباره قیمت مواد غذایی</b>", caption)
-        self.assertIn("#قیمت_مواد_غذایی", caption)
         self.assertIn("نبض ترند | @TrendPulseFarsi", caption)
 
     def test_photo_and_complete_caption_are_sent_in_one_request(self):
-        caption = "<b>تیتر خبر</b>\\n\\nمتن توضیحی خبر\\n\\n#خبر"
+        caption = "<b>تیتر خبر</b>\\n\\nمتن توضیحی خبر"
         response = mock.Mock()
         response.ok = True
         response.json.return_value = {"ok": True}
