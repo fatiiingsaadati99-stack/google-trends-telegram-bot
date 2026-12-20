@@ -176,12 +176,10 @@ PRIORITY_CATEGORIES = {
     "زندگی روزمره", "کار و جامعه",
 }
 
-# TEMPORARY VISUAL REVIEW MODE.
-# These relaxed settings are for checking post appearance and topic variety only.
-# Restore stricter trend/importance selection and the rolling Iran mix after review.
+# Editorial review mode: keep broad topic coverage and neutral ranking while the channel's
+# presentation and topic balance are being evaluated. No per-run publication cap.
 TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 5
-MAX_POSTS_PER_RUN = 4
 MAX_ARTICLE_AGE = timedelta(hours=6)
 SEEN_RETENTION = timedelta(days=2)
 
@@ -999,14 +997,9 @@ def main():
     # The rolling 80/40/20 editorial mix will be re-enabled after the user
     # approves the appearance and topic coverage.
     mix_history = state.setdefault("mix_history", [])
-    selected = select_articles_for_run(eligible, mix_history, MAX_POSTS_PER_RUN)
-    selected_keys = {article_key(article) for _, article in selected}
-    # Keep fresh candidates available when the Iran/livelihood quota blocks publication.
-    if len(selected) >= MAX_POSTS_PER_RUN:
-        for _, article in ranked:
-            key = article_key(article)
-            if key not in selected_keys:
-                seen[key] = current_time.isoformat()
+    # Publish every eligible fresh story in this scan; there is no per-run cap.
+    # Topic diversity still determines the order, not the number of posts.
+    selected = select_articles_for_run(eligible, mix_history, len(eligible))
     recent_mix = mix_history[-20:]
     mix_total = len(recent_mix)
     iran_total = sum(1 for item in recent_mix if item.get("iran"))
@@ -1076,7 +1069,6 @@ def main():
                 "| score:", round(points, 2),
                 "| image:", bool(image),
             )
-            time.sleep(2)
         except Exception as exc:
             print("ERROR: Telegram publish failed:", exc)
             break
