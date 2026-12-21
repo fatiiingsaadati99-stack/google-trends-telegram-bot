@@ -133,8 +133,8 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         self.assertTrue(bot.is_unattributed_editorial_headline(generic))
         self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
 
-    def test_publisher_caps_each_five_minute_run_to_one_post(self):
-        self.assertEqual(bot.MAX_POSTS_PER_RUN, 1)
+    def test_temporary_review_cap_allows_two_posts_per_five_minute_run(self):
+        self.assertEqual(bot.MAX_POSTS_PER_RUN, 2)
 
 
 class IranCategoryTests(unittest.TestCase):
