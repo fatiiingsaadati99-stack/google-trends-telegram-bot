@@ -196,7 +196,7 @@ PRIORITY_CATEGORIES = {
 TEMPORARY_REVIEW_MODE = False
 MIN_PUBLISH_SCORE = 8
 MAX_ARTICLE_AGE = timedelta(hours=6)
-MAX_POSTS_PER_RUN = 1  # Workflow runs every 5 minutes: at most 2 posts per 10 minutes.
+MAX_POSTS_PER_RUN = 2  # Temporary review cap: at most 4 posts per 10 minutes.
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
