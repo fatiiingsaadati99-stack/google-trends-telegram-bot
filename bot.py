@@ -192,8 +192,9 @@ PRIORITY_CATEGORIES = {
 
 # Keep topic ranking neutral while the channel's presentation is being evaluated.
 # Rolling selection still prioritizes 40% livelihood and 80% Iran coverage.
-TEMPORARY_REVIEW_MODE = True
-MIN_PUBLISH_SCORE = 5
+# Strict editorial mode: only high-impact, independently corroborated stories pass.
+TEMPORARY_REVIEW_MODE = False
+MIN_PUBLISH_SCORE = 8
 MAX_ARTICLE_AGE = timedelta(hours=6)
 MAX_POSTS_PER_RUN = 1  # Workflow runs every 5 minutes: at most 2 posts per 10 minutes.
 SEEN_RETENTION = timedelta(days=2)
@@ -880,40 +881,162 @@ def hashtags_for(article, category=None):
     """Hashtags are intentionally disabled to prevent irrelevant labels."""
     return ""
 
+# Loaded political language from every side is treated equally. It is allowed
+# only when the wording is clearly presented as somebody's attributed claim.
 EDITORIALIZED_HEADLINE_TERMS = (
-    "آمریکای جنایتکار", "جنایت آمریکا", "مقاومت ملت ایران",
-    "دشمن به دنبال", "طرح آمریکا برای تصرف", "ناکام گذاشت",
-    "شکست مفتضحانه", "پیروزی قاطع", "پاسخ کوبنده", "اقتدار بی نظیر",
-    "رژیم کودک کش", "حکومت جنایتکار", "رژیم جنایتکار",
-    "دیکتاتور خونخوار", "خائن", "وطن فروش", "فروپاشی رژیم",
-    "سرنگونی رژیم", "سقوط حتمی", "دیکتاتوری آخوندی",
-    "حکومت تروریستی", "رژیم سرکوبگر",
+    "آمریکای جنایتکار", "جنایت آمریکا", "مقاومت ملت ایران", "دشمن به دنبال",
+    "طرح آمریکا برای تصرف", "ناکام گذاشت", "شکست مفتضحانه", "پیروزی قاطع",
+    "پاسخ کوبنده", "اقتدار بی نظیر", "رژیم کودک کش", "حکومت جنایتکار",
+    "رژیم جنایتکار", "دیکتاتور خونخوار", "خائن", "وطن فروش",
+    "فروپاشی رژیم", "سرنگونی رژیم", "سقوط حتمی", "دیکتاتوری آخوندی",
+    "حکومت تروریستی", "رژیم سرکوبگر", "فتنه", "اغتشاشگر",
+    "حماسه آفرینی", "حماسه سازی", "سیلی محکمی", "ضربه مهلک",
+    "شکست سنگین دشمن", "پیروزی تاریخی", "دستاورد بی نظیر",
+    "عامل بیگانه", "مزدور", "وعده پوشالی", "رسانه معاند",
+    "تبلیغات دروغین", "پروژه تخریب", "خیانت آشکار", "جنایت وحشیانه",
+    "حمله وحشیانه", "سرکوب خونین", "رژیم سفاک", "حکومت دیکتاتوری",
+    "پایان کار حکومت", "روزهای پایانی رژیم", "نابودی قریب الوقوع",
+)
+
+EDITORIALIZED_COPY_TERMS = EDITORIALIZED_HEADLINE_TERMS + (
+    "اقدام افتخارآمیز", "پیروزی بزرگ", "شکست تاریخی", "اقتدار پوشالی",
+    "دروغ بزرگ", "رسوایی بزرگ", "حکومت فاسد", "دولت فاسد",
+    "جنایتکارانه", "وحشیانه", "شرورانه", "خائنانه",
+)
+ATTRIBUTION_MARKERS = (
+    "به گفته", "به ادعای", "گفت", "اعلام کرد", "ادعا کرد", "مدعی شد",
+    "اظهار کرد", "اظهار داشت", "عنوان کرد", "در بیانیه", "بیانیه اعلام کرد",
+    "گزارش داد", "نوشت", "به روایت", "بر اساس اعلام", "طبق اعلام",
+    "از نگاه", "به باور", "این مقام گفت", "این رسانه نوشت",
 )
 
 
+def _has_clear_attribution(text):
+    normalized = norm(text)
+    return any(contains_term(normalized, marker) for marker in ATTRIBUTION_MARKERS)
+
+
 def is_unattributed_editorial_headline(article):
-    """Reject slogans/opinionated framing unless the headline attributes a claim."""
+    """Reject a slogan-like headline unless its claim has a clear speaker."""
     title = clean(article.get("title", ""))
     title_norm = norm(title)
     if not any(contains_term(title_norm, term) for term in EDITORIALIZED_HEADLINE_TERMS):
         return False
-    attribution = (
-        "به گفته", "گفت", "اعلام کرد", "ادعا کرد", "اظهار کرد",
-        "در بیانیه", "بیانیه", "به روایت", "گزارش داد",
-    )
-    if any(contains_term(title_norm, term) for term in attribution):
+    if _has_clear_attribution(title):
         return False
-    # A colon is attribution only when it introduces an identifiable speaker,
-    # not a generic editorial label such as "گزارش:" or "تحلیل:".
+    # A colon counts only when a real speaker or institution is named.
     if re.search(r"[:：]", title):
         prefix = clean(re.split(r"[:：]", title, maxsplit=1)[0])
         generic_prefixes = {
             "گزارش", "خبر", "تحلیل", "واکنش", "اظهارات", "روایت",
-            "یادداشت", "گفتگو", "گفت و گو", "بیانیه",
+            "یادداشت", "گفتگو", "گفت و گو", "بیانیه", "ادامه خبر",
         }
         if 1 <= len(prefix.split()) <= 5 and norm(prefix) not in generic_prefixes:
             return False
     return True
+
+
+def is_unattributed_editorial_copy(article):
+    """Reject loaded wording in the outlet's own voice, including article text."""
+    if is_unattributed_editorial_headline(article):
+        return True
+    body = clean(article.get("description", ""))
+    if not body:
+        return False
+    sentences = re.split(r"(?<=[.!?؟۔])\\s+|\\n+", body)
+    for sentence in sentences:
+        if any(contains_term(sentence, term) for term in EDITORIALIZED_COPY_TERMS):
+            if not _has_clear_attribution(sentence):
+                return True
+    return False
+
+
+IRAN_HIGH_IMPACT_TERMS = (
+    "کالابرگ", "یارانه", "سبد کالا", "حداقل دستمزد", "حقوق بازنشستگان",
+    "مستمری بازنشستگان", "وام ازدواج", "وام فرزندآوری", "وام ودیعه مسکن",
+    "وام مسکن", "بودجه", "نرخ ارز", "قیمت دلار", "تورم", "افزایش قیمت بنزین",
+    "سهمیه بنزین", "قیمت دارو", "کمبود دارو", "قطعی سراسری برق",
+    "قطعی سراسری آب", "قطعی سراسری گاز", "قطعی اینترنت", "اختلال اینترنت",
+    "تعطیلی سراسری", "قانون جدید", "مصوبه", "تصویب", "استیضاح", "استعفا",
+    "تغییر وزیر", "تحریم", "مذاکرات", "جنگ", "حمله", "آتش بس", "زلزله",
+    "سیل", "آتش سوزی گسترده", "حادثه مرگبار", "انفجار", "آلودگی شدید",
+    "بحران آب", "کمبود سوخت", "بانک مرکزی", "نفت", "صادرات گاز",
+)
+WORLD_HIGH_IMPACT_TERMS = (
+    "جنگ", "حمله نظامی", "آتش بس", "زلزله", "سیل", "طوفان", "سونامی",
+    "انفجار بزرگ", "بحران جهانی", "انتخابات", "تحریم", "بحران اقتصادی",
+    "بانک مرکزی", "نرخ بهره", "قیمت نفت", "بحران انرژی", "قطعی گسترده",
+    "کودتا", "ترور", "توافق صلح", "مذاکرات هسته ای", "پناهجویان",
+    "disaster", "earthquake", "tsunami", "hurricane", "war", "ceasefire",
+    "military attack", "global crisis", "election", "sanctions",
+    "central bank", "interest rate", "oil price", "energy crisis",
+    "coup", "assassination", "peace deal", "nuclear talks",
+)
+
+
+def is_high_impact_article(article):
+    """Keep only stories with a plausible, substantial public consequence."""
+    text = norm(article.get("title", "") + " " + article.get("description", ""))
+    terms = IRAN_HIGH_IMPACT_TERMS if is_iran_article(article) else WORLD_HIGH_IMPACT_TERMS
+    return any(contains_term(text, term) for term in terms)
+
+
+def _publisher_family(article):
+    publisher = norm(article.get("publisher", ""))
+    state_outlets = (
+        "irna", "خبرگزاری ایرنا", "irib", "صدا و سیما", "yjc",
+        "باشگاه خبرنگاران", "tasnim", "خبرگزاری تسنیم", "fars news",
+        "خبرگزاری فارس", "press tv", "mehr news", "خبرگزاری مهر",
+    )
+    if any(alias in publisher for alias in state_outlets):
+        return "iran_state_media"
+    if publisher:
+        return publisher
+    host = urlparse(article.get("url", "")).netloc.lower().removeprefix("www.")
+    return host
+
+
+def _same_reported_event(left, right):
+    if category_for(left) != category_for(right):
+        return False
+    left_title, right_title = norm(left.get("title", "")), norm(right.get("title", ""))
+    if not left_title or not right_title:
+        return False
+    if SequenceMatcher(None, left_title, right_title).ratio() >= 0.70:
+        return True
+    left_tokens, right_tokens = set(left_title.split()), set(right_title.split())
+    shared = left_tokens & right_tokens
+    union = left_tokens | right_tokens
+    return len(shared) >= 3 and bool(union) and len(shared) / len(union) >= 0.45
+
+
+def corroborating_publishers(article, candidates):
+    """Count distinct publisher families reporting the same event, not RSS copies."""
+    publishers = {_publisher_family(article)}
+    for other in candidates:
+        if other is article or not _same_reported_event(article, other):
+            continue
+        left_date, right_date = article.get("date"), other.get("date")
+        if left_date and right_date and abs((left_date - right_date).total_seconds()) > 36 * 3600:
+            continue
+        family = _publisher_family(other)
+        if family:
+            publishers.add(family)
+    return sorted(publishers)
+
+
+def passes_editorial_gate(article, candidates):
+    """Publication requires impact, neutral wording, and independent corroboration."""
+    if not is_high_impact_article(article):
+        return False, "low public impact"
+    if is_unattributed_editorial_copy(article):
+        return False, "unattributed editorial wording"
+    sources = corroborating_publishers(article, candidates)
+    if len(sources) < 2:
+        return False, "not corroborated by a second independent publisher"
+    article["_corroborating_publishers"] = sources
+    article["_source_count"] = len(sources)
+    return True, "passed"
 
 
 def score(article):
@@ -923,7 +1046,7 @@ def score(article):
         return -100
     if not trusted_url(article["url"], article["publisher"]):
         return -100
-    if is_unattributed_editorial_headline(article):
+    if is_unattributed_editorial_copy(article):
         return -100
 
     category = category_for(article)
@@ -1132,11 +1255,37 @@ def main():
         if not is_readable_persian(article.get("title", ""), min_persian=0.50):
             continue
         old = unique.get(key)
-        if old is None or len(article["description"]) > len(old["description"]):
+        if old is None:
             unique[key] = article
+        else:
+            # Preserve corroboration evidence even when the fuller RSS copy wins.
+            merged_sources = sorted(
+                set(old.get("_corroborating_publishers", []))
+                | set(article.get("_corroborating_publishers", []))
+            )
+            if len(article["description"]) > len(old["description"]):
+                article["_corroborating_publishers"] = merged_sources
+                article["_source_count"] = len(merged_sources)
+                unique[key] = article
+            else:
+                old["_corroborating_publishers"] = merged_sources
+                old["_source_count"] = len(merged_sources)
+
+    editorial_eligible = []
+    gate_reasons = Counter()
+    for article in unique.values():
+        passed, reason = passes_editorial_gate(article, candidates)
+        if passed:
+            editorial_eligible.append(article)
+        else:
+            gate_reasons[reason] += 1
+    print(
+        "EDITORIAL GATE: passed", len(editorial_eligible),
+        "| rejected:", ", ".join(f"{reason}={count}" for reason, count in sorted(gate_reasons.items()))
+    )
 
     ranked = sorted(
-        ((score(article), article) for article in unique.values()),
+        ((score(article), article) for article in editorial_eligible),
         key=lambda pair: (pair[0], pair[1]["date"] or datetime.min.replace(tzinfo=timezone.utc)),
         reverse=True,
     )
@@ -1154,9 +1303,8 @@ def main():
         f"short title {reject_short} | low-value {reject_low_value} | "
         f"untrusted publisher {reject_untrusted}"
     )
-    # During temporary visual review, publish a wider range of eligible topics.
-    # The rolling 80/40/20 editorial mix will be re-enabled after the user
-    # approves the appearance and topic coverage.
+    # Strict editorial mode is active: high-impact stories only, neutral copy,
+    # and at least two distinct publisher families before selection.
     mix_history = state.setdefault("mix_history", [])
     # Keep Telegram pacing below its rate limit: at most one post per
     # five-minute workflow run (two posts per ten minutes at most).
@@ -1245,6 +1393,7 @@ def main():
                 "| livelihood:", is_livelihood_article(article),
                 "| category:", category,
                 "| publisher:", article["publisher"],
+                "| corroborating sources:", ", ".join(article.get("_corroborating_publishers", [])),
                 "| score:", round(points, 2),
                 "| image:", bool(image),
                 "| video:", bool(video),
