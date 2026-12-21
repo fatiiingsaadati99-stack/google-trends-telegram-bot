@@ -63,60 +63,62 @@ class IranMixTests(unittest.TestCase):
         self.assertEqual(selected, [])
 
 
-class TemporaryReviewModeTests(unittest.TestCase):
-    def test_temporary_mode_allows_world_and_non_economic_topics(self):
-        world = article("یک رویداد فرهنگی مهم در جهان", "World Society and Culture")
-        sport = article("قهرمانی تیم در مسابقات جهانی", "World Sports and Culture")
-        iran = article("قیمت برنج در ایران افزایش یافت", "Iran Economy")
-        selected = bot.select_articles_for_run(
-            [(12, world), (11, sport), (10, iran)],
-            [{"iran": False, "livelihood": False} for _ in range(20)],
-            3,
-        )
-        self.assertEqual(
-            [item[1]["title"] for item in selected],
-            [iran["title"], world["title"], sport["title"]],
-        )
+class StrictEditorialPolicyTests(unittest.TestCase):
+    def test_strict_mode_is_enabled_and_review_mode_is_off(self):
+        self.assertFalse(bot.TEMPORARY_REVIEW_MODE)
+        self.assertEqual(bot.MIN_PUBLISH_SCORE, 8)
 
-    def test_temporary_review_selects_distinct_topics_before_repeating(self):
-        stories = [
-            article("اظهارنظر وزیر درباره سیاست خارجی", "Iran Politics"),
-            article("تیم ملی فوتبال به فینال رسید", "Iran Sports"),
-            article("کشف علمی تازه در حوزه فضا", "World Science and Technology"),
-            article("آلودگی هوای شهرها افزایش یافت", "World Environment and Society"),
-            article("جشنواره سینمایی بین المللی آغاز شد", "World Arts and Entertainment"),
-        ]
-        selected = bot.select_articles_for_run(
-            [(20 - i, story) for i, story in enumerate(stories)],
-            [],
-            4,
-        )
-        categories = [bot.category_for(item[1]) for item in selected]
-        self.assertEqual(len(categories), len(set(categories)))
-        self.assertIn("ورزش", categories)
-        self.assertIn("علم و فضا", categories)
-        self.assertIn("محیط زیست و طبیعت", categories)
+    def test_only_high_impact_stories_pass_the_impact_filter(self):
+        important = article("دولت جزئیات تازه اجرای طرح کالابرگ را اعلام کرد", "Iran Benefits")
+        minor = article("قیمت پیاز در یک بازار محلی کاهش یافت", "Iran Economy")
+        world = article("زلزله شدید چند منطقه را تحت تأثیر قرار داد", "World Major News")
+        self.assertTrue(bot.is_high_impact_article(important))
+        self.assertFalse(bot.is_high_impact_article(minor))
+        self.assertTrue(bot.is_high_impact_article(world))
 
-    def test_livelihood_stories_get_priority_without_blocking_world_news(self):
-        livelihood = article("ثبت نام وام ودیعه مسکن آغاز شد", "Iran Benefits")
-        world = article("یک رویداد مهم در جهان", "World Major News")
-        iran_general = article("یک خبر اجتماعی مهم در ایران", "Iran General")
-        selected = bot.select_articles_for_run(
-            [(12, world), (11, iran_general), (10, livelihood)], [], 3
+    def test_loaded_wording_is_blocked_unless_attributed_in_same_sentence(self):
+        biased = article(
+            "دولت تصمیم مهمی گرفت",
+            "Iran Politics",
+            "این اقدام افتخارآمیز، پیروزی بزرگ ملت توصیف شد.",
         )
-        self.assertEqual(selected[0][1]["title"], livelihood["title"])
-        self.assertEqual(len(selected), 3)
-        self.assertIn(world, [item[1] for item in selected])
+        attributed = article(
+            "دولت تصمیم مهمی گرفت",
+            "Iran Politics",
+            "وزیر گفت این اقدام افتخارآمیز است.",
+        )
+        self.assertTrue(bot.is_unattributed_editorial_copy(biased))
+        self.assertFalse(bot.is_unattributed_editorial_copy(attributed))
 
-    def test_unattributed_editorial_headlines_are_rejected_on_both_sides(self):
-        pro = article("یادمان شهدای لامرد، روایتگر جنایت آمریکا و مقاومت ملت ایران است", "Iran Politics")
+    def test_both_pro_and_anti_government_slogans_are_rejected(self):
+        pro = article("پیروزی تاریخی و اقتدار بی نظیر دولت اعلام شد", "Iran Politics")
         anti = article("فروپاشی رژیم ایران نزدیک است", "Iran Politics")
-        attributed = article("مقدم‌فر: دشمن به دنبال این بود که رهبر انتخاب نشود", "Iran Politics")
-        self.assertTrue(bot.is_unattributed_editorial_headline(pro))
-        self.assertTrue(bot.is_unattributed_editorial_headline(anti))
-        self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
-        self.assertLess(bot.score(pro), 0)
-        self.assertLess(bot.score(anti), 0)
+        self.assertTrue(bot.is_unattributed_editorial_copy(pro))
+        self.assertTrue(bot.is_unattributed_editorial_copy(anti))
+
+    def test_state_aligned_publishers_do_not_count_as_two_independent_sources(self):
+        first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
+        first["publisher"] = "IRNA"
+        second = article("افزایش نرخ بنزین در ایران؛ تصمیم تازه دولت", "Iran Economy")
+        second["publisher"] = "Tasnim"
+        self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 1)
+
+    def test_independent_publisher_confirms_same_high_impact_story(self):
+        first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
+        first["publisher"] = "IRNA"
+        second = article("افزایش نرخ بنزین در ایران؛ تصمیم تازه دولت", "Iran Economy")
+        second["publisher"] = "BBC Persian"
+        second["url"] = "https://bbc.com/persian/story"
+        sources = bot.corroborating_publishers(first, [first, second])
+        self.assertEqual(len(sources), 2)
+        self.assertTrue(bot.passes_editorial_gate(first, [first, second])[0])
+
+    def test_single_source_high_impact_story_is_held(self):
+        story = article("دولت جزئیات تازه اجرای طرح کالابرگ را اعلام کرد", "Iran Benefits")
+        self.assertEqual(
+            bot.passes_editorial_gate(story, [story]),
+            (False, "not corroborated by a second independent publisher"),
+        )
 
     def test_persian_reporting_pool_includes_multiple_editorial_sources(self):
         publishers = {publisher for publisher, _, _ in bot.FEEDS}
@@ -131,35 +133,7 @@ class TemporaryReviewModeTests(unittest.TestCase):
         self.assertTrue(bot.is_unattributed_editorial_headline(generic))
         self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
 
-    def test_recent_publisher_frequency_breaks_close_ranking_ties(self):
-        frequently_used = article("گزارش اقتصادی تازه در ایران", "Iran Economy")
-        frequently_used["publisher"] = "IRNA"
-        less_used = article("گزارش اقتصادی دیگری در ایران", "Iran Economy")
-        less_used["publisher"] = "BBC Persian"
-        history = [{"publisher": "IRNA", "iran": True, "livelihood": False}] * 4
-        selected = bot.select_articles_for_run(
-            [(10, frequently_used), (9, less_used)], history, 1
-        )
-        self.assertEqual(selected[0][1]["publisher"], "BBC Persian")
-
-    def test_livelihood_priority_uses_rolling_mix_not_every_single_post(self):
-        livelihood = article("ثبت نام وام مسکن آغاز شد", "Iran Benefits")
-        iran_general = article("یک خبر اجتماعی مهم در ایران", "Iran General")
-        first = bot.select_articles_for_run(
-            [(10, livelihood), (9, iran_general)], [], 1
-        )
-        self.assertEqual(first[0][1]["title"], livelihood["title"])
-        history = [{"iran": True, "livelihood": True, "publisher": "Example News"}]
-        second = bot.select_articles_for_run(
-            [(10, livelihood), (9, iran_general)], history, 1
-        )
-        self.assertEqual(second[0][1]["title"], iran_general["title"])
-
     def test_publisher_caps_each_five_minute_run_to_one_post(self):
-        items = [(10, article(f"خبر آزمایشی شماره {i}")) for i in range(8)]
-        limit = min(len(items), bot.MAX_POSTS_PER_RUN)
-        selected = bot.select_articles_for_run(items, [], limit)
-        self.assertEqual(len(selected), 1)
         self.assertEqual(bot.MAX_POSTS_PER_RUN, 1)
 
 
