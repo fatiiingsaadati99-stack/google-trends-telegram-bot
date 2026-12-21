@@ -193,7 +193,7 @@ PRIORITY_CATEGORIES = {
 # Keep topic ranking neutral while the channel's presentation is being evaluated.
 # Rolling selection still prioritizes 40% livelihood and 80% Iran coverage.
 # Strict editorial mode: only high-impact, independently corroborated stories pass.
-TEMPORARY_REVIEW_MODE = False
+TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 8
 MAX_ARTICLE_AGE = timedelta(hours=6)
 MAX_POSTS_PER_RUN = 2  # Temporary review cap: at most 4 posts per 10 minutes.
