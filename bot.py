@@ -75,6 +75,16 @@ SEARCHES = [
     ("World Arts and Entertainment", '(سینمای جهان OR فیلم جدید OR اکران جهانی OR موسیقی جهان OR کنسرت جهانی OR بازیگر مشهور OR جشنواره بین المللی OR سریال پرمخاطب) when:24h', "fa", "IR", "IR:fa"),
     ("World Science and Technology", '(کشف علمی OR دستاورد علمی OR هوش مصنوعی OR فناوری جدید OR ناسا OR اکتشاف فضایی OR پژوهش پزشکی OR اختراع جدید) when:24h', "fa", "IR", "IR:fa"),
     ("World Environment and Society", '(تغییرات اقلیمی OR بلایای طبیعی OR زلزله جهان OR آتش سوزی جنگل OR حیات وحش OR بحران آب OR آلودگی هوا جهان OR حمل و نقل عمومی) when:24h', "fa", "IR", "IR:fa"),
+    # Expanded high-value coverage across health, education, justice, transport,
+    # consumer issues, tourism, and major sporting/cultural events.
+    ("Iran Health and Education", '(سلامت ایران OR وزارت بهداشت OR شیوع بیماری OR واکسیناسیون OR کمبود دارو OR بیمارستان OR آموزش و پرورش OR تغییرات کنکور OR امتحانات نهایی OR دانشگاه) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Courts and Public Safety", '(ایران OR ایرانیان) (حکم دادگاه OR پرونده قضایی مهم OR فساد مالی OR کلاهبرداری گسترده OR ایمنی عمومی OR حادثه مرگبار OR آتش سوزی بزرگ OR تصادف زنجیره ای) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Transport Weather and Tourism", '(ایران OR تهران) (راه آهن OR قطار OR پرواز OR فرودگاه OR جاده ها OR حمل و نقل عمومی OR بارش شدید OR سیل OR طوفان OR گردشگری OR سفرهای نوروزی) when:24h', "fa", "IR", "IR:fa"),
+    ("Iran Digital and Consumer Affairs", '(ایران OR ایرانیان) (اختلال سراسری اینترنت OR حمله سایبری OR نشت اطلاعات OR خدمات بانکی OR سامانه دولتی OR حقوق مصرف کننده OR فراخوان خودرو OR خدمات اپراتورها) when:24h', "fa", "IR", "IR:fa"),
+    ("World Health and Education", '(جهان OR آمریکا OR اروپا) (همه گیری OR شیوع بیماری OR هشدار بهداشتی OR تأیید واکسن OR کشف پزشکی OR بحران بیمارستان OR تغییر مهم آموزشی OR دانشگاه) when:24h', "fa", "US", "US:fa"),
+    ("World Courts and Consumer Affairs", '(جهان OR آمریکا OR اروپا) (حکم تاریخی دادگاه OR رأی دادگاه OR پرونده بزرگ قضایی OR حمله سایبری OR نشت اطلاعات OR فراخوان محصول OR بحران مصرف کنندگان OR ورشکستگی شرکت بزرگ) when:24h', "fa", "US", "US:fa"),
+    ("World Transport and Travel", '(جهان OR اروپا OR آمریکا OR آسیا) (سانحه هوایی OR سقوط هواپیما OR تصادف قطار OR اختلال پروازها OR بحران حمل و نقل OR بسته شدن فرودگاه OR هشدار سفر OR طوفان شدید) when:24h', "fa", "US", "US:fa"),
+    ("World Sports and Culture Persian", '(ورزش جهان OR رقابت های جهانی OR تیم ملی OR فینال جهانی OR صعود به جام جهانی OR رکورد جهانی OR مدال المپیک OR جشنواره بین المللی OR اکران جهانی) when:24h', "fa", "US", "US:fa"),
 ]
 TRUSTED = (
     "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "dw.com",
@@ -196,7 +206,7 @@ PRIORITY_CATEGORIES = {
 TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 8
 MAX_ARTICLE_AGE = timedelta(hours=6)
-MAX_POSTS_PER_RUN = 2  # Temporary review cap: at most 4 posts per 10 minutes.
+MAX_POSTS_PER_RUN = 3  # Temporary review cap: at most 6 posts per 10 minutes.
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
@@ -966,6 +976,14 @@ IRAN_HIGH_IMPACT_TERMS = (
     "آتش سوزی گسترده", "حادثه مرگبار", "انفجار", "آلودگی شدید",
     "آلودگی هوای تهران", "بحران آب", "کمبود سوخت", "بانک مرکزی",
     "نفت", "صادرات گاز",
+    # Major public-health, education, transport, technology and justice events.
+    "شیوع بیماری", "همه گیری", "هشدار بهداشتی", "کمبود واکسن",
+    "فراخوان دارو", "فراخوان محصول", "تعطیلی سراسری مدارس",
+    "تغییر مهم کنکور", "تغییرات کنکور", "حادثه هوایی", "سقوط هواپیما",
+    "سانحه قطار", "تصادف زنجیره ای", "حمله سایبری", "نشت اطلاعات",
+    "اختلال سراسری اینترنت", "حکم تاریخی دادگاه", "فساد مالی گسترده",
+    "تیم ملی", "صعود به جام جهانی", "مدال المپیک", "قهرمانی جهان",
+    "فینال جام جهانی", "رکورد جهانی",
 )
 WORLD_HIGH_IMPACT_TERMS = (
     "جنگ", "حمله نظامی", "آتش بس", "زلزله", "سیل", "طوفان", "سونامی",
@@ -976,6 +994,13 @@ WORLD_HIGH_IMPACT_TERMS = (
     "military attack", "global crisis", "election", "sanctions",
     "central bank", "interest rate", "oil price", "energy crisis",
     "coup", "assassination", "peace deal", "nuclear talks",
+    # Major world events beyond conflict and macroeconomics.
+    "pandemic", "epidemic", "disease outbreak", "public health emergency",
+    "vaccine approval", "major court ruling", "massive data breach",
+    "cyberattack", "airline crash", "train derailment", "airport shutdown",
+    "national team qualifies", "world championship", "olympic medal",
+    "world record", "major product recall", "company bankruptcy",
+    "school closure", "education reform",
 )
 
 
