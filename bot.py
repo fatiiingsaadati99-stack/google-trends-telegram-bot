@@ -1001,6 +1001,12 @@ WORLD_HIGH_IMPACT_TERMS = (
     "national team qualifies", "world championship", "olympic medal",
     "world record", "major product recall", "company bankruptcy",
     "school closure", "education reform",
+    # Persian-language equivalents for the expanded world coverage.
+    "همه گیری", "شیوع بیماری", "هشدار بهداشتی", "تأیید واکسن",
+    "حکم مهم دادگاه", "نشت اطلاعات", "حمله سایبری", "سقوط هواپیما",
+    "سانحه قطار", "تعطیلی فرودگاه", "فراخوان گسترده محصول",
+    "صعود به جام جهانی", "قهرمانی جهان", "مدال المپیک", "رکورد جهانی",
+    "اصلاحات آموزشی",
 )
 
 
