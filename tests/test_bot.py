@@ -133,8 +133,31 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         self.assertTrue(bot.is_unattributed_editorial_headline(generic))
         self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
 
-    def test_temporary_review_cap_allows_two_posts_per_five_minute_run(self):
-        self.assertEqual(bot.MAX_POSTS_PER_RUN, 2)
+    def test_temporary_review_cap_allows_three_posts_per_five_minute_run(self):
+        self.assertEqual(bot.MAX_POSTS_PER_RUN, 3)
+
+    def test_expanded_topic_searches_cover_health_justice_transport_and_consumer_news(self):
+        names = {group[0] for group in bot.SEARCHES}
+        self.assertTrue({
+            "Iran Health and Education",
+            "Iran Courts and Public Safety",
+            "Iran Transport Weather and Tourism",
+            "Iran Digital and Consumer Affairs",
+            "World Health and Education",
+            "World Courts and Consumer Affairs",
+            "World Transport and Travel",
+            "World Sports and Culture Persian",
+        }.issubset(names))
+
+    def test_expanded_high_impact_topics_are_eligible(self):
+        iran_health = article("شیوع بیماری تازه در چند استان گزارش شد", "Iran Health and Education")
+        iran_cyber = article("حمله سایبری به سامانه‌های خدماتی ایران", "Iran Digital and Consumer Affairs")
+        world_sport = article("تیم ملی با پیروزی به جام جهانی صعود کرد", "World Sports and Culture Persian")
+        world_health = article("هشدار بهداشتی درباره شیوع بیماری در چند کشور", "World Health and Education")
+        self.assertTrue(bot.is_high_impact_article(iran_health))
+        self.assertTrue(bot.is_high_impact_article(iran_cyber))
+        self.assertTrue(bot.is_high_impact_article(world_sport))
+        self.assertTrue(bot.is_high_impact_article(world_health))
 
 
 class IranCategoryTests(unittest.TestCase):
