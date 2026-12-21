@@ -943,7 +943,7 @@ def is_unattributed_editorial_copy(article):
     body = clean(article.get("description", ""))
     if not body:
         return False
-    sentences = re.split(r"(?<=[.!?؟۔])\\s+|\\n+", body)
+    sentences = re.split(r"(?<=[.!?؟۔])\s+|\n+", body)
     for sentence in sentences:
         if any(contains_term(sentence, term) for term in EDITORIALIZED_COPY_TERMS):
             if not _has_clear_attribution(sentence):
