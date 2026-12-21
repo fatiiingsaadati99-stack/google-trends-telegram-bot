@@ -64,8 +64,8 @@ class IranMixTests(unittest.TestCase):
 
 
 class StrictEditorialPolicyTests(unittest.TestCase):
-    def test_strict_mode_is_enabled_and_review_mode_is_off(self):
-        self.assertFalse(bot.TEMPORARY_REVIEW_MODE)
+    def test_strict_editorial_gate_stays_on_during_temporary_mix_review(self):
+        self.assertTrue(bot.TEMPORARY_REVIEW_MODE)
         self.assertEqual(bot.MIN_PUBLISH_SCORE, 8)
 
     def test_only_high_impact_stories_pass_the_impact_filter(self):
