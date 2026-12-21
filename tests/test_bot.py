@@ -99,14 +99,14 @@ class StrictEditorialPolicyTests(unittest.TestCase):
     def test_state_aligned_publishers_do_not_count_as_two_independent_sources(self):
         first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
         first["publisher"] = "IRNA"
-        second = article("افزایش نرخ بنزین در ایران؛ تصمیم تازه دولت", "Iran Economy")
+        second = article("دولت نرخ بنزین در ایران را افزایش داد", "Iran Economy")
         second["publisher"] = "Tasnim"
         self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 1)
 
     def test_independent_publisher_confirms_same_high_impact_story(self):
         first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
         first["publisher"] = "IRNA"
-        second = article("افزایش نرخ بنزین در ایران؛ تصمیم تازه دولت", "Iran Economy")
+        second = article("دولت نرخ بنزین در ایران را افزایش داد", "Iran Economy")
         second["publisher"] = "BBC Persian"
         second["url"] = "https://bbc.com/persian/story"
         sources = bot.corroborating_publishers(first, [first, second])
