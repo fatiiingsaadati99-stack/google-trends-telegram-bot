@@ -18,14 +18,18 @@ FOOTBALL_CHANNEL_FOOTER = "دنیای فوتبال | @donyay_e_football"
 
 # Focused Persian-language searches: Iranian football and major world leagues.
 SEARCHES = [
-    ("Football Sports Iran League", "فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports Iran Clubs", "پرسپولیس استقلال فوتبال when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports Iran National Team", "تیم ملی فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports Iran Transfers", "نقل و انتقالات فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports World Leagues", "فوتبال اروپا لیگ های اروپایی when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports English League", "لیگ برتر انگلیس فوتبال when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports Spanish League", "لالیگا فوتبال اسپانیا when:24h", "fa", "IR", "IR:fa"),
-    ("Football Sports Asia and Champions League", "فوتبال آسیا لیگ قهرمانان آسیا when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran League", "فوتبال ایران when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran Clubs", "پرسپولیس استقلال فوتبال when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran National Team", "تیم ملی فوتبال ایران when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran Transfers", "نقل و انتقالات فوتبال ایران when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports World Leagues", "فوتبال اروپا لیگ های اروپایی when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports English League", "لیگ برتر انگلیس فوتبال when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Spanish League", "لالیگا فوتبال اسپانیا when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Asia and Champions League", "فوتبال آسیا لیگ قهرمانان آسیا when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran Chador Malou Persepolis", "چادرملو پرسپولیس لیگ برتر فوتبال when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Esteghlal Transfers", "استقلال نقل و انتقالات فوتبال سردار آزمون when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Persian Football", "اخبار فوتبال لیگ برتر ایران when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports European Football", "اخبار فوتبال اروپا لیگ قهرمانان when:1d", "fa", "IR", "IR:fa"),
 ]
 
 # No broad general-news feeds are used in this publisher.
