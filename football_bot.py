@@ -77,6 +77,31 @@ SPORTS_DOMAINS = (
     "bundesliga.com", "legaseriea.it", "ligue1.com",
 )
 _original_trusted_url = engine.trusted_url
+_original_score = engine.score
+
+FOOTBALL_RELEVANCE_TERMS = (
+    "فوتبال", "لیگ", "باشگاه", "بازیکن", "مربی", "سرمربی", "تیم ملی",
+    "دیدار", "بازی", "مسابقه", "گل", "دروازه بان", "پنالتی", "کارت زرد",
+    "محرومیت", "مصدومیت", "نقل و انتقالات", "قرارداد", "جام جهانی",
+    "قهرمانی", "صعود", "حذف", "استقلال", "پرسپولیس", "تراکتور", "سپاهان",
+    "رئال مادرید", "بارسلونا", "منچستریونایتد", "منچسترسیتی", "لیورپول",
+    "آرسنال", "چلسی", "بایرن مونیخ", "دورتموند", "یوونتوس", "اینتر",
+    "میلان", "پاری سن ژرمن", "النصر", "الهلال", "الاتحاد", "الاهلی",
+    "اتلتیکو مادرید", "تاتنهام", "fifa", "uefa", "premier league",
+)
+
+
+def is_football_story(article):
+    text = engine.norm(
+        (article.get("title", "") or "") + " " + (article.get("description", "") or "")
+    )
+    return any(engine.contains_term(text, term) for term in FOOTBALL_RELEVANCE_TERMS)
+
+
+def football_score(article):
+    if not is_football_story(article):
+        return -100
+    return _original_score(article)
 
 
 def trusted_url(url, publisher):
@@ -109,6 +134,7 @@ def main():
     engine.FEEDS = []
     engine.STATE_PATH = FOOTBALL_STATE_PATH
     engine.trusted_url = trusted_url
+    engine.score = football_score
     engine.select_articles_for_run = select_football_articles
     engine.IMAGE_PRIORITY = FOOTBALL_IMAGE_PRIORITY
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = FOOTBALL_CHANNEL_FOOTER
