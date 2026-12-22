@@ -18,46 +18,14 @@ FOOTBALL_CHANNEL_FOOTER = "دنیای فوتبال | @donyay_e_football"
 
 # Focused Persian-language searches: Iranian football and major world leagues.
 SEARCHES = [
-    (
-        "Football Sports Iran League",
-        '(فوتبال ایران OR لیگ برتر ایران OR لیگ آزادگان OR جام حذفی OR پرسپولیس OR استقلال OR تراکتور OR سپاهان OR فولاد OR ملوان) when:24h',
-        "fa", "IR", "IR:fa",
-    ),
-    (
-        "Football Sports Iran National Team",
-        '(تیم ملی فوتبال ایران OR تیم ملی زنان ایران OR بازی دوستانه ایران OR انتخابی جام جهانی فوتبال OR جام ملت های آسیا) when:24h',
-        "fa", "IR", "IR:fa",
-    ),
-    (
-        "Football Sports Iran Transfers",
-        '(نقل و انتقالات فوتبال ایران OR قرارداد بازیکن فوتبال OR سرمربی فوتبال ایران OR محرومیت بازیکن OR مصدومیت بازیکن فوتبال) when:24h',
-        "fa", "IR", "IR:fa",
-    ),
-    (
-        "Football Sports World Leagues",
-        '(فوتبال انگلیس OR فوتبال اسپانیا OR لالیگا OR سری آ ایتالیا OR بوندسلیگا OR لیگ فرانسه OR لیگ برتر اروپا) when:24h',
-        "fa", "IR", "IR:fa",
-    ),
-    (
-        "Football Sports Champions League",
-        '(فوتبال اروپا OR لیگ قهرمانان اروپا OR لیگ اروپا OR لیگ کنفرانس اروپا OR جام جهانی باشگاه ها OR یوفا OR فیفا) when:24h',
-        "fa", "IR", "IR:fa",
-    ),
-    (
-        "Football Sports World Transfers",
-        '(نقل و انتقالات فوتبال اروپا OR قرارداد جدید بازیکن OR انتقال بازیکن فوتبال OR اخراج سرمربی OR تمدید قرارداد فوتبالی) when:24h',
-        "fa", "US", "US:fa",
-    ),
-    (
-        "Football Sports World News",
-        '(فوتبال جهان OR فوتبال اروپا OR فوتبال زنان OR فوتبال آسیا OR نتایج فوتبال OR جدول لیگ فوتبال OR رکورد فوتبال) when:24h',
-        "fa", "US", "US:fa",
-    ),
-    (
-        "Football Sports International",
-        '(جام جهانی فوتبال OR مقدماتی جام جهانی OR جام ملت های اروپا OR کوپا آمریکا OR جام ملت های آفریقا OR لیگ قهرمانان آسیا) when:24h',
-        "fa", "US", "US:fa",
-    ),
+    ("Football Iran League", "فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
+    ("Football Iran Clubs", "پرسپولیس استقلال فوتبال when:24h", "fa", "IR", "IR:fa"),
+    ("Football Iran National Team", "تیم ملی فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
+    ("Football Iran Transfers", "نقل و انتقالات فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
+    ("Football World Leagues", "فوتبال اروپا لیگ های اروپایی when:24h", "fa", "IR", "IR:fa"),
+    ("Football English League", "لیگ برتر انگلیس فوتبال when:24h", "fa", "IR", "IR:fa"),
+    ("Football Spanish League", "لالیگا فوتبال اسپانیا when:24h", "fa", "IR", "IR:fa"),
+    ("Football Asia and Champions League", "فوتبال آسیا لیگ قهرمانان آسیا when:24h", "fa", "IR", "IR:fa"),
 ]
 
 # No broad general-news feeds are used in this publisher.
