@@ -33,6 +33,7 @@ SEARCHES = [
 ]
 
 # No broad general-news feeds are used in this publisher.
+# One-post connection check is configured in football.yml.
 FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
 
 # Sports publishers are trusted only in this football-specific process.
