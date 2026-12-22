@@ -1,0 +1,77 @@
+name: Donyaye Football Publisher
+
+on:
+  push:
+    paths:
+      - "bot.py"
+      - "football_bot.py"
+      - "tests/**"
+      - ".github/workflows/football.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: donyaye-football-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Prepare state directory
+        run: mkdir -p data
+
+      - name: Validate Python syntax
+        run: python -m py_compile bot.py football_bot.py
+
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run football publisher
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: "@donyaye_e_football"
+          TELEGRAM_CHANNEL_FOOTER: "دنیای فوتبال | @donyaye_e_football"
+        run: python football_bot.py
+
+      - name: Save football publisher state
+        if: always()
+        run: |
+          mkdir -p data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/football_published.json
+          if git diff --cached --quiet; then
+            echo "Football publisher state is unchanged."
+            exit 0
+          fi
+          git commit -m "Update Donyaye Football publisher state"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                echo "Football publisher state saved successfully."
+                exit 0
+              fi
+              git rebase --abort || true
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "ERROR: Could not persist football publisher state after 3 attempts."
+          exit 1
