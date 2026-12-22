@@ -215,6 +215,16 @@ class DuplicatePreventionTests(unittest.TestCase):
         history = [{"title": "قیمت دلار در بازار تهران افزایش یافت", "at": "2026-12-20T10:00:00+00:00"}]
         self.assertFalse(bot.same_story("تیم ملی والیبال به فینال رسید", history))
 
+    def test_same_event_is_blocked_when_duplicate_candidates_arrive_in_one_run(self):
+        first = article("سیل ناگهانی در جنوب افغانستان قربانی گرفت", "Iran General")
+        duplicate = article("سیل ناگهانی در جنوب افغانستان قربانی گرفت + فیلم", "World Major News")
+        self.assertTrue(bot.is_duplicate_in_batch(duplicate, [first]))
+
+    def test_unrelated_same_run_candidate_is_not_blocked(self):
+        first = article("سیل ناگهانی در جنوب افغانستان قربانی گرفت", "Iran General")
+        unrelated = article("تیم ملی والیبال به فینال رسید", "World Sports")
+        self.assertFalse(bot.is_duplicate_in_batch(unrelated, [first]))
+
     def test_image_url_tracking_parameters_do_not_bypass_duplicate_check(self):
         first = bot.image_key("https://cdn.example.com/news/photo.jpg?width=800&utm_source=rss")
         second = bot.image_key("https://cdn.example.com/news/photo.jpg?width=1200&ref=feed")
