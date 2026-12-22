@@ -45,6 +45,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: "@donyay_e_football"
           TELEGRAM_CHANNEL_FOOTER: "دنیای فوتبال | @donyay_e_football"
+          FOOTBALL_TEST_MAX_POSTS: "1"
         run: python football_bot.py
 
       - name: Save football publisher state
