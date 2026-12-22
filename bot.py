@@ -206,7 +206,6 @@ PRIORITY_CATEGORIES = {
 TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 8
 MAX_ARTICLE_AGE = timedelta(hours=6)
-MAX_POSTS_PER_RUN = 1  # Never dump a batch; publish at most one story per workflow run.
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
@@ -1351,10 +1350,10 @@ def main():
     # Strict editorial mode is active: high-impact stories only, neutral copy,
     # and at least two distinct publisher families before selection.
     mix_history = state.setdefault("mix_history", [])
-    # Keep Telegram pacing below its rate limit: at most one post per
-    # five-minute workflow run (two posts per ten minutes at most).
+    # No artificial per-run post cap: publish every fresh story that passes
+    # the editorial, quality, and rolling mix checks.
     selected = select_articles_for_run(
-        eligible, mix_history, min(len(eligible), MAX_POSTS_PER_RUN)
+        eligible, mix_history, len(eligible)
     )
     recent_mix = mix_history[-20:]
     mix_total = len(recent_mix)
