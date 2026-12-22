@@ -58,9 +58,7 @@ SEARCHES = [
 ]
 
 # No broad general-news feeds are used in this publisher.
-engine.SEARCHES = SEARCHES
-engine.FEEDS = []
-engine.STATE_PATH = ROOT / "data" / "football_published.json"
+FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
 
 # Sports publishers are trusted only in this football-specific process.
 SPORTS_PUBLISHER_NAMES = (
@@ -88,11 +86,8 @@ def trusted_url(url, publisher):
     return _original_trusted_url(url, publisher)
 
 
-engine.trusted_url = trusted_url
-
 # Football posts should use the football channel's own signature and images.
-os.environ["TELEGRAM_CHANNEL_FOOTER"] = "دنیای فوتبال | @donyaye_e_football"
-engine.IMAGE_PRIORITY = tuple(engine.IMAGE_PRIORITY) + (
+FOOTBALL_IMAGE_PRIORITY = tuple(engine.IMAGE_PRIORITY) + (
     "فوتبال", "لیگ برتر", "لیگ قهرمانان", "پرسپولیس", "استقلال",
     "تیم ملی", "نقل و انتقالات", "جام جهانی", "لالیگا", "premier league",
 )
@@ -103,13 +98,16 @@ def select_football_articles(eligible, mix_history, limit):
     return list(eligible)[:limit]
 
 
-engine.select_articles_for_run = select_football_articles
-
-
 def main():
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN must be configured.")
+    engine.SEARCHES = SEARCHES
+    engine.FEEDS = []
+    engine.STATE_PATH = FOOTBALL_STATE_PATH
+    engine.trusted_url = trusted_url
+    engine.select_articles_for_run = select_football_articles
+    engine.IMAGE_PRIORITY = FOOTBALL_IMAGE_PRIORITY
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = "دنیای فوتبال | @donyaye_e_football"
     if not os.getenv("TELEGRAM_CHAT_ID", "").strip():
         os.environ["TELEGRAM_CHAT_ID"] = "@donyaye_e_football"
