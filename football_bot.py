@@ -18,14 +18,14 @@ FOOTBALL_CHANNEL_FOOTER = "دنیای فوتبال | @donyay_e_football"
 
 # Focused Persian-language searches: Iranian football and major world leagues.
 SEARCHES = [
-    ("Football Iran League", "فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
-    ("Football Iran Clubs", "پرسپولیس استقلال فوتبال when:24h", "fa", "IR", "IR:fa"),
-    ("Football Iran National Team", "تیم ملی فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
-    ("Football Iran Transfers", "نقل و انتقالات فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
-    ("Football World Leagues", "فوتبال اروپا لیگ های اروپایی when:24h", "fa", "IR", "IR:fa"),
-    ("Football English League", "لیگ برتر انگلیس فوتبال when:24h", "fa", "IR", "IR:fa"),
-    ("Football Spanish League", "لالیگا فوتبال اسپانیا when:24h", "fa", "IR", "IR:fa"),
-    ("Football Asia and Champions League", "فوتبال آسیا لیگ قهرمانان آسیا when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran League", "فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran Clubs", "پرسپولیس استقلال فوتبال when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran National Team", "تیم ملی فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Iran Transfers", "نقل و انتقالات فوتبال ایران when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports World Leagues", "فوتبال اروپا لیگ های اروپایی when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports English League", "لیگ برتر انگلیس فوتبال when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Spanish League", "لالیگا فوتبال اسپانیا when:24h", "fa", "IR", "IR:fa"),
+    ("Football Sports Asia and Champions League", "فوتبال آسیا لیگ قهرمانان آسیا when:24h", "fa", "IR", "IR:fa"),
 ]
 
 # No broad general-news feeds are used in this publisher.
