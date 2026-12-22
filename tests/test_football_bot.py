@@ -30,6 +30,14 @@ class FootballPublisherProfileTests(unittest.TestCase):
             ranked,
         )
 
+    def test_non_football_story_is_rejected(self):
+        story = {"title": "قیمت دلار در بازار افزایش یافت", "description": ""}
+        self.assertFalse(football_bot.is_football_story(story))
+
+    def test_football_transfer_story_is_accepted(self):
+        story = {"title": "انتقال مهاجم به رئال مادرید نهایی شد", "description": ""}
+        self.assertTrue(football_bot.is_football_story(story))
+
 
 if __name__ == "__main__":
     unittest.main()
