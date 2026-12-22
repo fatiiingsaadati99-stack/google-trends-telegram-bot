@@ -218,7 +218,7 @@ retry = Retry(total=3, connect=3, read=2, backoff_factor=0.8,
               allowed_methods=frozenset(("GET",)))
 SESSION.mount("https://", HTTPAdapter(max_retries=retry))
 SESSION.headers.update({
-    "User-Agent": "Mozilla/5.0 (compatible; TrendPulseFarsi/5.0; +https://t.me/KHabarooz)",
+    "User-Agent": "Mozilla/5.0 (compatible; KhabarRooz/6.0; +https://t.me/KHabarooz)",
     "Accept-Language": "fa,en;q=0.8",
 })
 
