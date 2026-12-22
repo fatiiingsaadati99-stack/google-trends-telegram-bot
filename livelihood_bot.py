@@ -15,18 +15,18 @@ CHANNEL_FOOTER = "اخبار معیشت | @akhbar_e_maishat"
 # Focus exclusively on household costs, benefits, employment and public services
 # inside Iran. Queries are Persian-language and restricted to recent reporting.
 SEARCHES = [
-    ("Livelihood Exchange Rates", '(ایران OR تهران) (قیمت دلار OR نرخ دلار OR قیمت یورو OR نرخ ارز OR بازار ارز OR قیمت طلا OR قیمت سکه OR قیمت طلای ۱۸ عیار) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Food Prices", '(ایران OR تهران) (قیمت برنج OR قیمت گوشت OR قیمت مرغ OR قیمت تخم مرغ OR قیمت لبنیات OR قیمت شیر OR قیمت پنیر OR قیمت روغن OR قیمت نان OR قیمت شکر OR قیمت حبوبات OR قیمت مواد غذایی OR گرانی مواد غذایی) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Other Essentials", '(ایران OR تهران) (قیمت میوه OR قیمت سبزیجات OR قیمت سیب زمینی OR قیمت پیاز OR قیمت گوجه فرنگی OR قیمت دارو OR قیمت پوشک OR قیمت کالاهای اساسی OR افزایش قیمت کالا) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Loans", '(ایران OR ایرانیان) (وام ازدواج OR وام فرزندآوری OR وام مسکن OR وام ودیعه مسکن OR وام اجاره OR تسهیلات بانکی OR وام بازنشستگان OR وام ضروری OR ثبت نام وام OR شرایط دریافت وام OR اقساط وام) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Housing and Rent", '(ایران OR تهران) (اجاره بها OR رهن و اجاره OR قیمت مسکن OR بازار مسکن OR نهضت ملی مسکن OR مسکن ملی OR ثبت نام مسکن OR سامانه املاک OR حق مسکن OR مستاجران) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Wages and Pensions", '(ایران OR ایرانیان) (حقوق کارگران OR افزایش حقوق OR حداقل دستمزد OR حقوق کارمندان OR حقوق بازنشستگان OR مستمری بازنشستگان OR زمان واریز حقوق OR زمان پرداخت حقوق OR عیدی کارگران OR عیدی بازنشستگان OR بیمه تامین اجتماعی) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Subsidies and Benefits", '(ایران OR ایرانیان) (یارانه نقدی OR زمان واریز یارانه OR کالابرگ OR طرح کالابرگ OR اعتبار کالابرگ OR سهام عدالت OR سود سهام عدالت OR کمک معیشتی OR حمایت معیشتی OR دهک بندی یارانه) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Utilities and Services", '(ایران OR تهران) (قبض برق OR تعرفه برق OR قیمت برق OR تعرفه گاز OR قبض گاز OR تعرفه آب OR قیمت آب OR هزینه اینترنت OR تعرفه تلفن OR سهمیه بنزین OR قیمت بنزین) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Jobs and Insurance", '(ایران OR ایرانیان) (استخدام OR فرصت شغلی OR بیمه بیکاری OR بیمه تامین اجتماعی OR قانون کار OR قرارداد کار OR حق بیمه OR بازنشستگی OR مشاغل سخت و زیان آور OR کارگران) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Banking and Household Finance", '(ایران OR ایرانیان) (سود بانکی OR نرخ سود سپرده OR نرخ سود تسهیلات OR بخشودگی جرایم بانکی OR چک برگشتی OR وام بانکی OR اقساط بانکی OR مالیات حقوق OR مالیات اصناف) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Consumer Rights", '(ایران OR ایرانیان) (گرانفروشی OR احتکار کالا OR تعزیرات حکومتی OR حقوق مصرف کننده OR قیمت گذاری کالا OR سازمان حمایت مصرف کنندگان OR بازرسی بازار OR کمبود کالا) when:24h', "fa", "IR", "IR:fa"),
-    ("Livelihood Agriculture and Supply", '(ایران OR ایرانیان) (قیمت خرید تضمینی گندم OR قیمت گندم OR نهاده دامی OR واردات برنج OR واردات گوشت OR ذخایر کالاهای اساسی OR توزیع روغن OR بازار مرغ) when:24h', "fa", "IR", "IR:fa"),
+    ("Exchange Rates", '"قیمت دلار ایران" OR "نرخ ارز ایران"', "fa", "IR", "IR:fa"),
+    ("Gold and Coin", '"قیمت طلا ایران" OR "قیمت سکه ایران"', "fa", "IR", "IR:fa"),
+    ("Food Prices", '"قیمت برنج ایران" OR "قیمت مرغ ایران" OR "قیمت گوشت ایران"', "fa", "IR", "IR:fa"),
+    ("Food and Essentials", '"قیمت روغن ایران" OR "قیمت نان ایران" OR "قیمت کالاهای اساسی"', "fa", "IR", "IR:fa"),
+    ("Loans", '"وام ازدواج" OR "وام مسکن" OR "وام ودیعه مسکن"', "fa", "IR", "IR:fa"),
+    ("Housing and Rent", '"اجاره مسکن" OR "قیمت مسکن" OR "بازار اجاره"', "fa", "IR", "IR:fa"),
+    ("Wages and Pensions", '"حقوق بازنشستگان" OR "افزایش حقوق" OR "حداقل دستمزد"', "fa", "IR", "IR:fa"),
+    ("Subsidies", '"کالابرگ" OR "یارانه نقدی" OR "سهام عدالت"', "fa", "IR", "IR:fa"),
+    ("Employment and Insurance", '"تامین اجتماعی" OR "بیمه بیکاری" OR "استخدام"', "fa", "IR", "IR:fa"),
+    ("Banking and Taxes", '"سود بانکی" OR "مالیات حقوق" OR "اقساط بانکی"', "fa", "IR", "IR:fa"),
+    ("Consumer Prices", '"گرانی" OR "افزایش قیمت" OR "گرانفروشی"', "fa", "IR", "IR:fa"),
+    ("Utilities", '"قیمت بنزین" OR "تعرفه برق" OR "هزینه اینترنت"', "fa", "IR", "IR:fa"),
 ]
 
 LIVELIHOOD_TERMS = (
@@ -74,12 +74,12 @@ def main():
         raise RuntimeError("TELEGRAM_BOT_TOKEN must be configured.")
     engine.SEARCHES = SEARCHES
     # The Google News search pool is dedicated to Iranian household economy.
-    engine.FEEDS = []
+    engine.FEEDS = engine.FEEDS
     engine.STATE_PATH = STATE_PATH
     engine.score = livelihood_score
     engine.select_articles_for_run = select_livelihood_articles
     engine.MAX_POSTS_PER_RUN = 2
-    engine.MAX_ARTICLE_AGE = timedelta(hours=12)
+    engine.MAX_ARTICLE_AGE = timedelta(hours=36)
     os.environ["TELEGRAM_CHAT_ID"] = CHANNEL_ID
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = CHANNEL_FOOTER
     engine.main()
