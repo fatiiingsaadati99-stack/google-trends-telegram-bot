@@ -3,6 +3,7 @@
 
 import os
 from pathlib import Path
+from datetime import timedelta
 
 import bot as engine
 
@@ -78,7 +79,7 @@ def main():
     engine.score = livelihood_score
     engine.select_articles_for_run = select_livelihood_articles
     engine.MAX_POSTS_PER_RUN = 2
-    engine.MAX_ARTICLE_AGE = __import__("datetime").timedelta(hours=12)
+    engine.MAX_ARTICLE_AGE = timedelta(hours=12)
     os.environ["TELEGRAM_CHAT_ID"] = CHANNEL_ID
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = CHANNEL_FOOTER
     engine.main()
