@@ -36,7 +36,7 @@ LIVELIHOOD_TERMS = (
     "کالابرگ", "اعتبار کالابرگ", "کالابرگ الکترونیکی", "سبد کالا",
     "یارانه", "واریز یارانه", "زمان واریز", "دهک بندی", "دهک‌بندی",
     "حذف یارانه", "سهام عدالت", "سود سهام عدالت",
-    "وام مسکن", "وام ودیعه مسکن", "وام اجاره", "وام ازدواج",
+    "وام", "تسهیلات", "وام مسکن", "وام ودیعه مسکن", "وام اجاره", "وام ازدواج",
     "وام فرزندآوری", "ثبت نام وام", "ثبت‌نام وام", "تسهیلات بانکی",
     "اقساط وام", "وام بانکی", "وام ضروری",
     "اجاره بها", "اجاره‌بها", "رهن و اجاره", "افزایش اجاره",
@@ -71,11 +71,10 @@ def is_livelihood_story(article):
     description = engine.norm(article.get("description", "") or "")
     combined = title + " " + description
 
-    # A clear livelihood term must appear in the headline, or be strongly
-    # supported by the article text. Incidental mentions are not sufficient.
+    # The headline itself must identify the practical livelihood subject.
+    # A passing mention in the article body is not enough for this channel.
     title_match = any(engine.contains_term(title, term) for term in LIVELIHOOD_TERMS)
-    body_match = any(engine.contains_term(combined, term) for term in LIVELIHOOD_TERMS)
-    if not (title_match or body_match):
+    if not title_match:
         return False
 
     # Do not let a livelihood keyword buried in an unrelated headline qualify.
