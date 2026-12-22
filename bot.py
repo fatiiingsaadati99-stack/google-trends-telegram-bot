@@ -202,7 +202,7 @@ PRIORITY_CATEGORIES = {
 
 # Keep topic ranking neutral while the channel's presentation is being evaluated.
 # Rolling selection still prioritizes 40% livelihood and 80% Iran coverage.
-# Strict editorial mode: only high-impact, independently corroborated stories pass.
+# Editorial safeguards: trusted publishers, neutral wording, and corroboration for sensitive claims.
 TEMPORARY_REVIEW_MODE = True
 # During the publishing-pattern review, accept a much wider set of fresh stories.
 # Trusted-source validation and duplicate prevention remain active.
@@ -978,71 +978,6 @@ def is_unattributed_editorial_copy(article):
     return False
 
 
-IRAN_HIGH_IMPACT_TERMS = (
-    "کالابرگ", "یارانه", "سبد کالا", "حداقل دستمزد", "حداقل حقوق",
-    "حقوق بازنشستگان", "حقوق کارگران", "افزایش حقوق", "افزایش مستمری",
-    "مستمری بازنشستگان", "وام ازدواج", "وام فرزندآوری", "وام ودیعه مسکن",
-    "وام مسکن", "اجاره بها", "افزایش اجاره", "افزایش قیمت مواد غذایی",
-    "افزایش قیمت کالاهای اساسی", "افزایش قیمت نان", "افزایش قیمت گوشت",
-    "افزایش قیمت دارو", "بودجه", "نرخ ارز", "قیمت دلار", "تورم",
-    "افزایش قیمت بنزین", "قیمت بنزین", "نرخ بنزین", "سهمیه بنزین",
-    "قیمت دارو", "کمبود دارو", "قطعی سراسری برق", "قطعی سراسری آب",
-    "قطعی سراسری گاز", "قطعی اینترنت", "اختلال اینترنت", "تعطیلی سراسری",
-    "قانون جدید", "مصوبه", "تصویب", "استیضاح", "استعفا", "تغییر وزیر",
-    "تحریم", "مذاکرات", "جنگ", "حمله", "آتش بس", "زلزله", "سیل",
-    "آتش سوزی گسترده", "حادثه مرگبار", "انفجار", "آلودگی شدید",
-    "آلودگی هوای تهران", "بحران آب", "کمبود سوخت", "بانک مرکزی",
-    "نفت", "صادرات گاز",
-    # Major public-health, education, transport, technology and justice events.
-    "شیوع بیماری", "همه گیری", "هشدار بهداشتی", "کمبود واکسن",
-    "فراخوان دارو", "فراخوان محصول", "تعطیلی سراسری مدارس",
-    "تغییر مهم کنکور", "تغییرات کنکور", "حادثه هوایی", "سقوط هواپیما",
-    "سانحه قطار", "تصادف زنجیره ای", "حمله سایبری", "نشت اطلاعات",
-    "اختلال سراسری اینترنت", "حکم تاریخی دادگاه", "فساد مالی گسترده",
-    "تیم ملی", "صعود به جام جهانی", "مدال المپیک", "قهرمانی جهان",
-    "فینال جام جهانی", "رکورد جهانی",
-    # Broader public-impact events, while still requiring independent coverage.
-    "اعتراضات گسترده", "اعتصاب سراسری", "تعطیلی مدارس", "تعطیلی دانشگاه",
-    "تغییر ساعات کاری", "افزایش تعرفه", "تعرفه جدید", "محدودیت سراسری",
-    "قطعی برق", "کمبود آب", "آلودگی هوا", "افزایش مالیات",
-    "مصوبه جدید", "تغییر مقررات", "حادثه بزرگ", "فرود اضطراری",
-)
-WORLD_HIGH_IMPACT_TERMS = (
-    "جنگ", "حمله نظامی", "آتش بس", "زلزله", "سیل", "طوفان", "سونامی",
-    "انفجار بزرگ", "بحران جهانی", "انتخابات", "تحریم", "بحران اقتصادی",
-    "بانک مرکزی", "نرخ بهره", "قیمت نفت", "بحران انرژی", "قطعی گسترده",
-    "کودتا", "ترور", "توافق صلح", "مذاکرات هسته ای", "پناهجویان",
-    "disaster", "earthquake", "tsunami", "hurricane", "war", "ceasefire",
-    "military attack", "global crisis", "election", "sanctions",
-    "central bank", "interest rate", "oil price", "energy crisis",
-    "coup", "assassination", "peace deal", "nuclear talks",
-    # Major world events beyond conflict and macroeconomics.
-    "pandemic", "epidemic", "disease outbreak", "public health emergency",
-    "vaccine approval", "major court ruling", "massive data breach",
-    "cyberattack", "airline crash", "train derailment", "airport shutdown",
-    "national team qualifies", "world championship", "olympic medal",
-    "world record", "major product recall", "company bankruptcy",
-    "school closure", "education reform",
-    # Persian-language equivalents for the expanded world coverage.
-    "همه گیری", "شیوع بیماری", "هشدار بهداشتی", "تأیید واکسن",
-    "حکم مهم دادگاه", "نشت اطلاعات", "حمله سایبری", "سقوط هواپیما",
-    "سانحه قطار", "تعطیلی فرودگاه", "فراخوان گسترده محصول",
-    "صعود به جام جهانی", "جام جهانی", "قهرمانی جهان", "مدال المپیک", "رکورد جهانی",
-    "اصلاحات آموزشی", "اعتراضات گسترده", "اعتصاب سراسری",
-    "تعطیلی مدارس", "تعطیلی دانشگاه", "افزایش تعرفه", "تعرفه جدید",
-    "محدودیت سراسری", "قطعی برق", "کمبود آب", "آلودگی هوا",
-    "اعتصاب کارکنان", "اعتصاب کارگران", "تصمیم بانک مرکزی",
-    "افزایش نرخ بهره", "کاهش نرخ بهره", "افزایش قیمت نفت",
-)
-
-
-def is_high_impact_article(article):
-    """Keep only stories with a plausible, substantial public consequence."""
-    text = norm(article.get("title", "") + " " + article.get("description", ""))
-    terms = IRAN_HIGH_IMPACT_TERMS if is_iran_article(article) else WORLD_HIGH_IMPACT_TERMS
-    return any(contains_term(text, term) for term in terms)
-
-
 def _publisher_family(article):
     publisher = norm(article.get("publisher", ""))
     state_outlets = (
@@ -1103,8 +1038,6 @@ REQUIRES_CORROBORATION_TERMS = (
 
 def passes_editorial_gate(article, candidates):
     """Allow one trusted report for routine public-interest news; keep sensitive claims corroborated."""
-    if not is_high_impact_article(article):
-        return False, "low public impact"
     if is_unattributed_editorial_copy(article):
         return False, "unattributed editorial wording"
     sources = corroborating_publishers(article, candidates)
@@ -1388,8 +1321,7 @@ def main():
         f"short title {reject_short} | low-value {reject_low_value} | "
         f"untrusted publisher {reject_untrusted}"
     )
-    # Strict editorial mode is active: high-impact stories only, neutral copy,
-    # and at least two distinct publisher families before selection.
+    # Editorial safeguards remain active; the high-impact keyword gate has been removed.
     mix_history = state.setdefault("mix_history", [])
     # No artificial per-run post cap: publish every fresh story that passes
     # the editorial, quality, and rolling mix checks.
