@@ -41,13 +41,13 @@ SPORTS_PUBLISHER_NAMES = (
     "ورزش سه", "ورزش3", "طرفداری", "فوتبالی", "فوتبال ۳۶۰",
     "footballi", "varzesh3", "tarafdari", "football 360",
     "fifa", "uefa", "afc", "espn", "sky sports", "goal.com",
-    "bbc sport", "skysports",
+    "bbc sport", "skysports", "خبرآنلاین", "khabaronline",
 )
 SPORTS_DOMAINS = (
     "varzesh3.com", "tarafdari.com", "footballi.net", "football360.ir",
     "fifa.com", "uefa.com", "the-afc.com", "espn.com", "skysports.com",
     "goal.com", "bbc.com", "premierleague.com", "laliga.com",
-    "bundesliga.com", "legaseriea.it", "ligue1.com",
+    "bundesliga.com", "legaseriea.it", "ligue1.com", "khabaronline.ir",
 )
 _original_trusted_url = engine.trusted_url
 _original_score = engine.score
@@ -110,7 +110,11 @@ def main():
     if not token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN must be configured.")
     engine.SEARCHES = SEARCHES
-    engine.FEEDS = []
+    engine.FEEDS = [
+        ("خبرآنلاین - فوتبال ملی", "https://www.khabaronline.ir/rss/tp/64", "football-national"),
+        ("خبرآنلاین - لیگ برتر", "https://www.khabaronline.ir/rss/tp/71", "football-domestic"),
+        ("خبرآنلاین - فوتبال جهان", "https://www.khabaronline.ir/rss/tp/65", "football-world"),
+    ]
     engine.STATE_PATH = FOOTBALL_STATE_PATH
     engine.trusted_url = trusted_url
     engine.score = football_score
