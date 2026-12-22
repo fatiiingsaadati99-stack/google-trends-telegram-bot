@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Independent Persian football-news publisher for @donyaye_e_football.
+"""Independent Persian football-news publisher for @donyay_e_football.
 
 Reuses Trend Pulse's tested RSS parsing, editorial checks, Telegram delivery and
 duplicate detection, while keeping a separate channel identity and state file.
@@ -13,8 +13,8 @@ import bot as engine
 
 ROOT = Path(__file__).resolve().parent
 FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
-FOOTBALL_CHANNEL_ID = "@donyaye_e_football"
-FOOTBALL_CHANNEL_FOOTER = "دنیای فوتبال | @donyaye_e_football"
+FOOTBALL_CHANNEL_ID = "@donyay_e_football"
+FOOTBALL_CHANNEL_FOOTER = "دنیای فوتبال | @donyay_e_football"
 
 # Focused Persian-language searches: Iranian football and major world leagues.
 SEARCHES = [
