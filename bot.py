@@ -1111,7 +1111,7 @@ def make_caption(title_fa, detail_fa, article, points):
         )
         detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
 
-    footer = "<i>نبض ترند | @TrendPulseFarsi</i>"
+    footer = "<i>" + html.escape(os.getenv("TELEGRAM_CHANNEL_FOOTER", "نبض ترند | @TrendPulseFarsi")) + "</i>"
 
     def render(body):
         parts = [f"<b>{html.escape(title_fa)}</b>"]
