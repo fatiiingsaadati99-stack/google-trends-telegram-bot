@@ -128,3 +128,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Connection retry trigger: verify Telegram channel admin access after bot was re-added.
