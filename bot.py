@@ -669,6 +669,22 @@ def same_story(title, history, url=None):
     return False
 
 
+def is_duplicate_in_batch(article, existing_articles):
+    """Reject a story already represented by another candidate in this same run.
+
+    Keep the original full candidate list intact for independent-source
+    corroboration; this helper only prevents duplicate publication candidates.
+    """
+    for existing in existing_articles:
+        history_record = {
+            "title": existing.get("title", ""),
+            "url_key": article_url_key(existing.get("url")),
+        }
+        if same_story(article.get("title", ""), [history_record], article.get("url")):
+            return True
+    return False
+
+
 def category_for(article):
     # The headline defines the story beat. Use description text only as a
     # fallback, so a passing mention of politics/economy cannot hijack it.
@@ -1288,7 +1304,10 @@ def main():
         if key in published or key in seen:
             continue
         if same_story(article.get("title", ""), story_history, article.get("url")):
-            print("DUPLICATE STORY BLOCKED:", article.get("title", "")[:120])
+            print("DUPLICATE STORY BLOCKED (published history):", article.get("title", "")[:120])
+            continue
+        if is_duplicate_in_batch(article, unique.values()):
+            print("DUPLICATE STORY BLOCKED (same run):", article.get("title", "")[:120])
             continue
         article_date = article.get("date")
         # Require a verifiable publication date and ignore stale RSS backlog.
@@ -1413,7 +1432,11 @@ def main():
             telegram_send(token, chat_id, caption, image, video)
             published[article_key(article)] = now_utc().isoformat()
             published_at = now_utc().isoformat()
-            story_history.append({"title": clean(title_fa), "url_key": article_url_key(article.get("url")), "at": published_at})
+            story_history.append({
+                "title": clean(title_fa),
+                "url_key": article_url_key(article.get("url")),
+                "at": published_at,
+            })
             story_history = story_history[-500:]
             state["story_history"] = story_history
             if image and candidate_image_key:
