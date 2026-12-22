@@ -18,9 +18,9 @@ class FootballPublisherProfileTests(unittest.TestCase):
     def test_football_publisher_has_its_own_channel_signature(self):
         self.assertEqual(
             football_bot.FOOTBALL_CHANNEL_FOOTER,
-            "دنیای فوتبال | @donyaye_e_football",
+            "دنیای فوتبال | @donyay_e_football",
         )
-        self.assertEqual(football_bot.FOOTBALL_CHANNEL_ID, "@donyaye_e_football")
+        self.assertEqual(football_bot.FOOTBALL_CHANNEL_ID, "@donyay_e_football")
 
     def test_football_selection_does_not_apply_general_iran_mix(self):
         article = {"title": "فینال فوتبال اروپا", "date": None}
