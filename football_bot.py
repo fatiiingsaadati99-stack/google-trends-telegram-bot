@@ -12,6 +12,9 @@ from urllib.parse import urlparse
 import bot as engine
 
 ROOT = Path(__file__).resolve().parent
+FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
+FOOTBALL_CHANNEL_ID = FOOTBALL_CHANNEL_ID
+FOOTBALL_CHANNEL_FOOTER = FOOTBALL_CHANNEL_FOOTER
 
 # Focused Persian-language searches: Iranian football and major world leagues.
 SEARCHES = [
