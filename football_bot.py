@@ -29,11 +29,21 @@ SEARCHES = [
     ("Football Sports Iran Chador Malou Persepolis", "چادرملو پرسپولیس لیگ برتر فوتبال when:1d", "fa", "IR", "IR:fa"),
     ("Football Sports Esteghlal Transfers", "استقلال نقل و انتقالات فوتبال سردار آزمون when:1d", "fa", "IR", "IR:fa"),
     ("Football Sports Persian Football", "اخبار فوتبال لیگ برتر ایران when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Premier League Results", "نتایج بازی های لیگ برتر انگلیس فوتبال when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports La Liga Results", "نتایج بازی های لالیگا اسپانیا فوتبال when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Serie A Bundesliga", "سری آ ایتالیا بوندسلیگا آلمان فوتبال نتایج when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Ligue 1", "لیگ یک فرانسه پاری سن ژرمن فوتبال نقل و انتقالات when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Champions League", "لیگ قهرمانان اروپا فوتبال نتایج قرعه کشی when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports National Teams", "تیم های ملی فوتبال جهان بازی دوستانه مقدماتی جام جهانی when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports World Cup", "جام جهانی فوتبال مقدماتی انتخابی تیم ملی نتایج when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Asian Leagues", "لیگ های فوتبال آسیا ژاپن کره جنوبی عربستان قطر امارات when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports Transfers World", "نقل و انتقالات فوتبال اروپا قرارداد رسمی بازیکنان when:1d", "fa", "IR", "IR:fa"),
+    ("Football Sports International Matches", "نتایج مسابقات مهم فوتبال جهان بازی های مهم when:1d", "fa", "IR", "IR:fa"),
     ("Football Sports European Football", "اخبار فوتبال اروپا لیگ قهرمانان when:1d", "fa", "IR", "IR:fa"),
 ]
 
 # No broad general-news feeds are used in this publisher.
-# One-post connection check is configured in football.yml.
+# Scheduled publishing is enabled; up to two fresh posts per run.
 FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
 
 # Sports publishers are trusted only in this football-specific process.
@@ -96,13 +106,8 @@ FOOTBALL_IMAGE_PRIORITY = tuple(engine.IMAGE_PRIORITY) + (
 # The Iran/livelihood rolling mix is specific to the general-news channel.
 # Football channel selection is ranked by the shared quality score only.
 def select_football_articles(eligible, mix_history, limit):
-    # Initial channel preview: publish at most three posts in this run.
-    # The limit can be changed later without altering the general-news bot.
-    try:
-        preview_limit = max(1, int(os.getenv("FOOTBALL_TEST_MAX_POSTS", "3")))
-    except ValueError:
-        preview_limit = 3
-    return list(eligible)[:min(limit, preview_limit)]
+    # Publish up to the football workflow batch limit.
+    return list(eligible)[:limit]
 
 
 def main():
@@ -120,6 +125,7 @@ def main():
     engine.score = football_score
     engine.select_articles_for_run = select_football_articles
     engine.IMAGE_PRIORITY = FOOTBALL_IMAGE_PRIORITY
+    engine.MAX_POSTS_PER_RUN = 2
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = FOOTBALL_CHANNEL_FOOTER
     if not os.getenv("TELEGRAM_CHAT_ID", "").strip():
         os.environ["TELEGRAM_CHAT_ID"] = FOOTBALL_CHANNEL_ID
