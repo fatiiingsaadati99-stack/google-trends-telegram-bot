@@ -17,6 +17,9 @@ def article(title, group="World Major News", description=""):
 
 
 class IranMixTests(unittest.TestCase):
+    def test_publisher_limits_each_run_to_one_post(self):
+        self.assertEqual(bot.MAX_POSTS_PER_RUN, 1)
+
     def test_livelihood_story_is_selected_before_world_news(self):
         history = [{"iran": False, "livelihood": False} for _ in range(5)]
         livelihood = article("قیمت برنج در ایران افزایش یافت", "Iran Economy")
