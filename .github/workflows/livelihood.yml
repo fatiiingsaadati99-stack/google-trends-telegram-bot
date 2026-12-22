@@ -1,0 +1,81 @@
+name: Akhbar Maishat Publisher
+
+on:
+  push:
+    paths:
+      - "livelihood_bot.py"
+      - "bot.py"
+      - "tests/**"
+      - ".github/workflows/livelihood.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: akhbar-maishat-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Prepare state directory
+        run: mkdir -p data
+
+      - name: Validate Python syntax
+        run: python -m py_compile bot.py livelihood_bot.py
+
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
+
+      # Publishing is reserved for scheduled or deliberate manual runs.
+      - name: Run livelihood publisher
+        if: github.event_name != 'push'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: "@akhbar_e_maishat"
+          TELEGRAM_CHANNEL_FOOTER: "اخبار معیشت | @akhbar_e_maishat"
+        run: python livelihood_bot.py
+
+      - name: Save livelihood publisher state
+        if: always()
+        run: |
+          mkdir -p data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/livelihood_published.json ]; then
+            git add data/livelihood_published.json
+          fi
+          if git diff --cached --quiet; then
+            echo "Livelihood publisher state is unchanged."
+            exit 0
+          fi
+          git commit -m "Update Akhbar Maishat publisher state"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                echo "Livelihood publisher state saved successfully."
+                exit 0
+              fi
+              git rebase --abort || true
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "ERROR: Could not persist livelihood publisher state after 3 attempts."
+          exit 1
