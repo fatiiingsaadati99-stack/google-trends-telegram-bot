@@ -64,17 +64,13 @@ class IranMixTests(unittest.TestCase):
 
 
 class StrictEditorialPolicyTests(unittest.TestCase):
-    def test_strict_editorial_gate_stays_on_during_temporary_mix_review(self):
+    def test_temporary_review_mode_uses_current_publish_threshold(self):
         self.assertTrue(bot.TEMPORARY_REVIEW_MODE)
-        self.assertEqual(bot.MIN_PUBLISH_SCORE, 8)
+        self.assertEqual(bot.MIN_PUBLISH_SCORE, 5)
 
-    def test_only_high_impact_stories_pass_the_impact_filter(self):
-        important = article("دولت جزئیات تازه اجرای طرح کالابرگ را اعلام کرد", "Iran Benefits")
-        minor = article("قیمت پیاز در یک بازار محلی کاهش یافت", "Iran Economy")
-        world = article("زلزله شدید چند منطقه را تحت تأثیر قرار داد", "World Major News")
-        self.assertTrue(bot.is_high_impact_article(important))
-        self.assertFalse(bot.is_high_impact_article(minor))
-        self.assertTrue(bot.is_high_impact_article(world))
+    def test_ordinary_public_interest_story_is_not_blocked_by_impact_keywords(self):
+        story = article("قیمت پیاز در یک بازار محلی کاهش یافت", "Iran Economy")
+        self.assertTrue(bot.passes_editorial_gate(story, [story])[0])
 
     def test_loaded_wording_is_blocked_unless_attributed_in_same_sentence(self):
         biased = article(
@@ -103,7 +99,7 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         second["publisher"] = "Tasnim"
         self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 1)
 
-    def test_independent_publisher_confirms_same_high_impact_story(self):
+    def test_independent_publisher_confirms_same_story(self):
         first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
         first["publisher"] = "IRNA"
         second = article("دولت نرخ بنزین در ایران را افزایش داد", "Iran Economy")
@@ -120,12 +116,6 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         second["publisher"] = "BBC"
         second["url"] = "https://bbc.com/world/story"
         self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 2)
-
-    def test_expanded_public_impact_terms_include_major_strikes_and_outages(self):
-        iran_strike = article("اعتصاب سراسری کارکنان حمل و نقل آغاز شد", "Iran Work and Society")
-        world_outage = article("قطعی برق گسترده چند منطقه را درگیر کرد", "World General")
-        self.assertTrue(bot.is_high_impact_article(iran_strike))
-        self.assertTrue(bot.is_high_impact_article(world_outage))
 
     def test_single_source_routine_livelihood_story_is_allowed(self):
         story = article("دولت جزئیات تازه اجرای طرح کالابرگ را اعلام کرد", "Iran Benefits")
@@ -163,16 +153,6 @@ class StrictEditorialPolicyTests(unittest.TestCase):
             "World Transport and Travel",
             "World Sports and Culture Persian",
         }.issubset(names))
-
-    def test_expanded_high_impact_topics_are_eligible(self):
-        iran_health = article("شیوع بیماری تازه در چند استان گزارش شد", "Iran Health and Education")
-        iran_cyber = article("حمله سایبری به سامانه‌های خدماتی ایران", "Iran Digital and Consumer Affairs")
-        world_sport = article("تیم ملی با پیروزی به جام جهانی صعود کرد", "World Sports and Culture Persian")
-        world_health = article("هشدار بهداشتی درباره شیوع بیماری در چند کشور", "World Health and Education")
-        self.assertTrue(bot.is_high_impact_article(iran_health))
-        self.assertTrue(bot.is_high_impact_article(iran_cyber))
-        self.assertTrue(bot.is_high_impact_article(world_sport))
-        self.assertTrue(bot.is_high_impact_article(world_health))
 
 
 class IranCategoryTests(unittest.TestCase):
