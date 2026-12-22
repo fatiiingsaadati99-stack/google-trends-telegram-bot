@@ -218,7 +218,7 @@ retry = Retry(total=3, connect=3, read=2, backoff_factor=0.8,
               allowed_methods=frozenset(("GET",)))
 SESSION.mount("https://", HTTPAdapter(max_retries=retry))
 SESSION.headers.update({
-    "User-Agent": "Mozilla/5.0 (compatible; TrendPulseFarsi/5.0; +https://t.me/TrendPulseFarsi)",
+    "User-Agent": "Mozilla/5.0 (compatible; TrendPulseFarsi/5.0; +https://t.me/KHabarooz)",
     "Accept-Language": "fa,en;q=0.8",
 })
 
@@ -1113,7 +1113,7 @@ def make_caption(title_fa, detail_fa, article, points):
         )
         detail_fa = re.sub(r"\s+", " ", detail_fa).strip()
 
-    footer = "<i>" + html.escape(os.getenv("TELEGRAM_CHANNEL_FOOTER", "نبض ترند | @TrendPulseFarsi")) + "</i>"
+    footer = "<i>" + html.escape(os.getenv("TELEGRAM_CHANNEL_FOOTER", "خبر روز | @KHabarooz")) + "</i>"
 
     def render(body):
         parts = [f"<b>{html.escape(title_fa)}</b>"]
