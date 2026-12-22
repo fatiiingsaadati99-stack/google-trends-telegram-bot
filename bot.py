@@ -1306,9 +1306,6 @@ def main():
         if same_story(article.get("title", ""), story_history, article.get("url")):
             print("DUPLICATE STORY BLOCKED (published history):", article.get("title", "")[:120])
             continue
-        if is_duplicate_in_batch(article, unique.values()):
-            print("DUPLICATE STORY BLOCKED (same run):", article.get("title", "")[:120])
-            continue
         article_date = article.get("date")
         # Require a verifiable publication date and ignore stale RSS backlog.
         if not article_date or current_time - article_date > MAX_ARTICLE_AGE:
@@ -1316,6 +1313,9 @@ def main():
         if article_date > current_time + timedelta(hours=2):
             continue
         if not is_readable_persian(article.get("title", ""), min_persian=0.50):
+            continue
+        if is_duplicate_in_batch(article, unique.values()):
+            print("DUPLICATE STORY BLOCKED (same run):", article.get("title", "")[:120])
             continue
         old = unique.get(key)
         if old is None:
