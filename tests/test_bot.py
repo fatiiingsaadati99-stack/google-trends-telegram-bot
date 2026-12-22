@@ -127,11 +127,15 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         self.assertTrue(bot.is_high_impact_article(iran_strike))
         self.assertTrue(bot.is_high_impact_article(world_outage))
 
-    def test_single_source_high_impact_story_is_held(self):
+    def test_single_source_routine_livelihood_story_is_allowed(self):
         story = article("دولت جزئیات تازه اجرای طرح کالابرگ را اعلام کرد", "Iran Benefits")
+        self.assertTrue(bot.passes_editorial_gate(story, [story])[0])
+
+    def test_single_source_sensitive_conflict_story_is_still_held(self):
+        story = article("حمله موشکی تازه در منطقه چند قربانی گرفت", "World Security")
         self.assertEqual(
             bot.passes_editorial_gate(story, [story]),
-            (False, "not corroborated by a second independent publisher"),
+            (False, "sensitive story needs a second independent publisher"),
         )
 
     def test_persian_reporting_pool_includes_multiple_editorial_sources(self):
@@ -223,6 +227,8 @@ class DuplicatePreventionTests(unittest.TestCase):
     def test_unrelated_same_run_candidate_is_not_blocked(self):
         first = article("سیل ناگهانی در جنوب افغانستان قربانی گرفت", "Iran General")
         unrelated = article("تیم ملی والیبال به فینال رسید", "World Sports")
+        first["url"] = "https://news.example/flood"
+        unrelated["url"] = "https://sports.example/volleyball"
         self.assertFalse(bot.is_duplicate_in_batch(unrelated, [first]))
 
     def test_image_url_tracking_parameters_do_not_bypass_duplicate_check(self):
