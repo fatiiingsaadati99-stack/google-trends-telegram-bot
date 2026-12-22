@@ -123,7 +123,13 @@ FOOTBALL_IMAGE_PRIORITY = tuple(engine.IMAGE_PRIORITY) + (
 # The Iran/livelihood rolling mix is specific to the general-news channel.
 # Football channel selection is ranked by the shared quality score only.
 def select_football_articles(eligible, mix_history, limit):
-    return list(eligible)[:limit]
+    # Initial channel preview: publish at most three posts in this run.
+    # The limit can be changed later without altering the general-news bot.
+    try:
+        preview_limit = max(1, int(os.getenv("FOOTBALL_TEST_MAX_POSTS", "3")))
+    except ValueError:
+        preview_limit = 3
+    return list(eligible)[:min(limit, preview_limit)]
 
 
 def main():
