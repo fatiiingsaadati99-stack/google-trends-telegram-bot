@@ -56,5 +56,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data/
-          git diff --cached --quiet || git commit -m "Update Trend Pulse publisher state"
-          git push
+          if git diff --cached --quiet; then
+            echo "Publisher state is unchanged."
+            exit 0
+          fi
+          git commit -m "Update Trend Pulse publisher state"
+          # The main branch may advance while RSS collection is running.
+          # Rebase the state commit onto the newest main before pushing.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                echo "Publisher state saved successfully."
+                exit 0
+              fi
+              git rebase --abort || true
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "ERROR: Could not persist publisher state after 3 attempts."
+          exit 1
