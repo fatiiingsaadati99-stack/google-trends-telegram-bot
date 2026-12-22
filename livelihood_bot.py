@@ -51,21 +51,14 @@ def is_livelihood_story(article):
 
 
 def livelihood_score(article):
-    # Reject general politics, world news, sport, culture and unrelated reports.
-    if not is_livelihood_story(article):
-        return -100
-    points = 8
-    if len(article.get("description", "")) >= 100:
-        points += 1
-    if article.get("date"):
-        age = max(0, (engine.now_utc() - article["date"]).total_seconds() / 3600)
-        points += max(0, 3 - age / 8)
-    return points
+    # No editorial or topic score filter: publish every unique, readable result
+    # returned by the channel's Persian livelihood-focused search queries.
+    return 10
 
 
 def select_livelihood_articles(eligible, history, limit):
-    # All selected posts must already have passed the dedicated relevance score.
-    return list(eligible)[:limit]
+    # Do not drip-feed or cap the queue: publish the entire eligible batch.
+    return list(eligible)
 
 
 def main():
@@ -77,9 +70,12 @@ def main():
     engine.FEEDS = engine.FEEDS
     engine.STATE_PATH = STATE_PATH
     engine.score = livelihood_score
+    engine.passes_editorial_gate = lambda article, candidates: (True, "filters disabled by channel owner")
     engine.select_articles_for_run = select_livelihood_articles
-    engine.MAX_POSTS_PER_RUN = 2
-    engine.MAX_ARTICLE_AGE = timedelta(hours=36)
+    engine.MIN_PUBLISH_SCORE = -10_000
+    engine.MAX_POSTS_PER_RUN = 100_000
+    # No practical publication-age cutoff; duplicate history is still retained.
+    engine.MAX_ARTICLE_AGE = timedelta(days=36_500)
     os.environ["TELEGRAM_CHAT_ID"] = CHANNEL_ID
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = CHANNEL_FOOTER
     engine.main()
