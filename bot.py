@@ -207,6 +207,8 @@ TEMPORARY_REVIEW_MODE = True
 # During the publishing-pattern review, accept a much wider set of fresh stories.
 # Trusted-source validation and duplicate prevention remain active.
 MIN_PUBLISH_SCORE = 5
+# Publish at most one story per scheduled execution to prevent RSS backlog bursts.
+MAX_POSTS_PER_RUN = 1
 MAX_ARTICLE_AGE = timedelta(hours=12)
 SEEN_RETENTION = timedelta(days=2)
 
@@ -1323,10 +1325,11 @@ def main():
     )
     # Editorial safeguards remain active; the high-impact keyword gate has been removed.
     mix_history = state.setdefault("mix_history", [])
-    # No artificial per-run post cap: publish every fresh story that passes
-    # the editorial, quality, and rolling mix checks.
+    # Drip-feed the eligible queue: one post per scheduled execution.
+    # GitHub Actions runs this workflow every five minutes, preventing a
+    # batch of RSS stories from appearing at the same timestamp.
     selected = select_articles_for_run(
-        eligible, mix_history, len(eligible)
+        eligible, mix_history, min(len(eligible), MAX_POSTS_PER_RUN)
     )
     recent_mix = mix_history[-20:]
     mix_total = len(recent_mix)
