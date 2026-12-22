@@ -10,7 +10,7 @@ class FootballPublisherProfileTests(unittest.TestCase):
             self.assertIn("Football Sports", name)
             self.assertEqual(language, "fa")
             self.assertIn("فوتبال", query)
-            self.assertIn("when:24h", query)
+            self.assertIn("when:1d", query)
 
     def test_football_publisher_uses_separate_state_file(self):
         self.assertEqual(football_bot.FOOTBALL_STATE_PATH.name, "football_published.json")
