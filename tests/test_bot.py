@@ -113,6 +113,20 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         self.assertEqual(len(sources), 2)
         self.assertTrue(bot.passes_editorial_gate(first, [first, second])[0])
 
+    def test_same_event_can_be_correlated_across_different_feed_categories(self):
+        first = article("زلزله شدید در چند شهر ترکیه گزارش شد", "World Disasters")
+        first["publisher"] = "Reuters"
+        second = article("گزارش زلزله شدید در چند شهر ترکیه", "World General")
+        second["publisher"] = "BBC"
+        second["url"] = "https://bbc.com/world/story"
+        self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 2)
+
+    def test_expanded_public_impact_terms_include_major_strikes_and_outages(self):
+        iran_strike = article("اعتصاب سراسری کارکنان حمل و نقل آغاز شد", "Iran Work and Society")
+        world_outage = article("قطعی برق گسترده چند منطقه را درگیر کرد", "World General")
+        self.assertTrue(bot.is_high_impact_article(iran_strike))
+        self.assertTrue(bot.is_high_impact_article(world_outage))
+
     def test_single_source_high_impact_story_is_held(self):
         story = article("دولت جزئیات تازه اجرای طرح کالابرگ را اعلام کرد", "Iran Benefits")
         self.assertEqual(
