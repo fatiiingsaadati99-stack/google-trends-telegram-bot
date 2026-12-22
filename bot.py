@@ -204,8 +204,10 @@ PRIORITY_CATEGORIES = {
 # Rolling selection still prioritizes 40% livelihood and 80% Iran coverage.
 # Strict editorial mode: only high-impact, independently corroborated stories pass.
 TEMPORARY_REVIEW_MODE = True
-MIN_PUBLISH_SCORE = 8
-MAX_ARTICLE_AGE = timedelta(hours=6)
+# During the publishing-pattern review, accept a much wider set of fresh stories.
+# Trusted-source validation and duplicate prevention remain active.
+MIN_PUBLISH_SCORE = 5
+MAX_ARTICLE_AGE = timedelta(hours=12)
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
@@ -1085,17 +1087,37 @@ def corroborating_publishers(article, candidates):
     return sorted(publishers)
 
 
+REQUIRES_CORROBORATION_TERMS = (
+    "جنگ", "حمله نظامی", "حمله موشکی", "حمله پهپادی", "درگیری مسلحانه",
+    "کشته", "قربانی", "تلفات", "ترور", "انفجار", "بمب گذاری",
+    "زلزله", "سیل", "سونامی", "آتش سوزی گسترده", "سقوط هواپیما",
+    "شیوع بیماری", "همه گیری", "اتهام", "بازداشت", "سرکوب",
+    "کودتا", "تحریم جدید", "مذاکرات هسته ای",
+    "war", "military attack", "missile strike", "drone strike",
+    "armed clash", "killed", "casualties", "assassination", "explosion",
+    "earthquake", "flood", "tsunami", "wildfire", "plane crash",
+    "disease outbreak", "pandemic", "allegation", "arrest", "coup",
+    "new sanctions", "nuclear talks",
+)
+
+
 def passes_editorial_gate(article, candidates):
-    """Publication requires impact, neutral wording, and independent corroboration."""
+    """Allow one trusted report for routine public-interest news; keep sensitive claims corroborated."""
     if not is_high_impact_article(article):
         return False, "low public impact"
     if is_unattributed_editorial_copy(article):
         return False, "unattributed editorial wording"
     sources = corroborating_publishers(article, candidates)
-    if len(sources) < 2:
-        return False, "not corroborated by a second independent publisher"
+    text = norm(article.get("title", "") + " " + article.get("description", ""))
+    needs_two_sources = any(contains_term(text, term) for term in REQUIRES_CORROBORATION_TERMS)
+    if not sources:
+        return False, "missing publisher identity"
+    if needs_two_sources and len(sources) < 2:
+        return False, "sensitive story needs a second independent publisher"
     article["_corroborating_publishers"] = sources
     article["_source_count"] = len(sources)
+    if len(sources) < 2:
+        print("EDITORIAL NOTE: single-source publication allowed for routine public-interest story:", article.get("title", "")[:120])
     return True, "passed"
 
 
