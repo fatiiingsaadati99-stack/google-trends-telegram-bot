@@ -147,8 +147,8 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         self.assertTrue(bot.is_unattributed_editorial_headline(generic))
         self.assertFalse(bot.is_unattributed_editorial_headline(attributed))
 
-    def test_temporary_review_cap_allows_three_posts_per_five_minute_run(self):
-        self.assertEqual(bot.MAX_POSTS_PER_RUN, 3)
+    def test_publisher_sends_at_most_one_post_per_workflow_run(self):
+        self.assertEqual(bot.MAX_POSTS_PER_RUN, 1)
 
     def test_expanded_topic_searches_cover_health_justice_transport_and_consumer_news(self):
         names = {group[0] for group in bot.SEARCHES}
