@@ -984,6 +984,11 @@ IRAN_HIGH_IMPACT_TERMS = (
     "اختلال سراسری اینترنت", "حکم تاریخی دادگاه", "فساد مالی گسترده",
     "تیم ملی", "صعود به جام جهانی", "مدال المپیک", "قهرمانی جهان",
     "فینال جام جهانی", "رکورد جهانی",
+    # Broader public-impact events, while still requiring independent coverage.
+    "اعتراضات گسترده", "اعتصاب سراسری", "تعطیلی مدارس", "تعطیلی دانشگاه",
+    "تغییر ساعات کاری", "افزایش تعرفه", "تعرفه جدید", "محدودیت سراسری",
+    "قطعی برق", "کمبود آب", "آلودگی هوا", "افزایش مالیات",
+    "مصوبه جدید", "تغییر مقررات", "حادثه بزرگ", "فرود اضطراری",
 )
 WORLD_HIGH_IMPACT_TERMS = (
     "جنگ", "حمله نظامی", "آتش بس", "زلزله", "سیل", "طوفان", "سونامی",
@@ -1006,7 +1011,11 @@ WORLD_HIGH_IMPACT_TERMS = (
     "حکم مهم دادگاه", "نشت اطلاعات", "حمله سایبری", "سقوط هواپیما",
     "سانحه قطار", "تعطیلی فرودگاه", "فراخوان گسترده محصول",
     "صعود به جام جهانی", "جام جهانی", "قهرمانی جهان", "مدال المپیک", "رکورد جهانی",
-    "اصلاحات آموزشی",
+    "اصلاحات آموزشی", "اعتراضات گسترده", "اعتصاب سراسری",
+    "تعطیلی مدارس", "تعطیلی دانشگاه", "افزایش تعرفه", "تعرفه جدید",
+    "محدودیت سراسری", "قطعی برق", "کمبود آب", "آلودگی هوا",
+    "اعتصاب کارکنان", "اعتصاب کارگران", "تصمیم بانک مرکزی",
+    "افزایش نرخ بهره", "کاهش نرخ بهره", "افزایش قیمت نفت",
 )
 
 
@@ -1033,8 +1042,8 @@ def _publisher_family(article):
 
 
 def _same_reported_event(left, right):
-    if category_for(left) != category_for(right):
-        return False
+    # Publisher feeds often classify the same event under different sections.
+    # Compare the actual headlines rather than requiring identical categories.
     left_title, right_title = norm(left.get("title", "")), norm(right.get("title", ""))
     if not left_title or not right_title:
         return False
