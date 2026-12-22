@@ -206,7 +206,7 @@ PRIORITY_CATEGORIES = {
 TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 8
 MAX_ARTICLE_AGE = timedelta(hours=6)
-MAX_POSTS_PER_RUN = 3  # Temporary review cap: at most 6 posts per 10 minutes.
+MAX_POSTS_PER_RUN = 1  # Never dump a batch; publish at most one story per workflow run.
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
