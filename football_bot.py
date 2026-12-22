@@ -13,8 +13,8 @@ import bot as engine
 
 ROOT = Path(__file__).resolve().parent
 FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
-FOOTBALL_CHANNEL_ID = FOOTBALL_CHANNEL_ID
-FOOTBALL_CHANNEL_FOOTER = FOOTBALL_CHANNEL_FOOTER
+FOOTBALL_CHANNEL_ID = "@donyaye_e_football"
+FOOTBALL_CHANNEL_FOOTER = "دنیای فوتبال | @donyaye_e_football"
 
 # Focused Persian-language searches: Iranian football and major world leagues.
 SEARCHES = [
@@ -111,9 +111,9 @@ def main():
     engine.trusted_url = trusted_url
     engine.select_articles_for_run = select_football_articles
     engine.IMAGE_PRIORITY = FOOTBALL_IMAGE_PRIORITY
-    os.environ["TELEGRAM_CHANNEL_FOOTER"] = "دنیای فوتبال | @donyaye_e_football"
+    os.environ["TELEGRAM_CHANNEL_FOOTER"] = FOOTBALL_CHANNEL_FOOTER
     if not os.getenv("TELEGRAM_CHAT_ID", "").strip():
-        os.environ["TELEGRAM_CHAT_ID"] = "@donyaye_e_football"
+        os.environ["TELEGRAM_CHAT_ID"] = FOOTBALL_CHANNEL_ID
     engine.main()
 
 
