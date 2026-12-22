@@ -15,24 +15,35 @@ class LivelihoodPublisherTests(unittest.TestCase):
             self.assertEqual(language, "fa")
             self.assertTrue(query)
 
-    def test_accepts_household_economy_topics(self):
+    def test_accepts_practical_livelihood_topics(self):
         examples = [
             {"title": "جزئیات ثبت نام وام ودیعه مسکن اعلام شد", "description": ""},
             {"title": "قیمت برنج در بازار افزایش یافت", "description": ""},
             {"title": "زمان واریز یارانه نقدی اعلام شد", "description": ""},
             {"title": "حقوق بازنشستگان چه زمانی پرداخت می‌شود؟", "description": ""},
+            {"title": "اعتبار کالابرگ الکترونیکی شارژ شد", "description": ""},
+            {"title": "افزایش اجاره‌بها در بازار مسکن", "description": ""},
         ]
         for story in examples:
-            self.assertTrue(livelihood_bot.is_livelihood_story(story))
-            self.assertGreater(livelihood_bot.livelihood_score(story), 0)
+            self.assertTrue(livelihood_bot.is_livelihood_story(story), story["title"])
 
-    def test_topic_score_filter_is_disabled(self):
-        unrelated = {"title": "فینال فوتبال اروپا", "description": ""}
-        self.assertGreater(livelihood_bot.livelihood_score(unrelated), 0)
+    def test_rejects_politics_social_incidents_and_sports(self):
+        examples = [
+            {"title": "آخرین تحولات سیاسی مجلس", "description": "گزارشی درباره یارانه"},
+            {"title": "تصادف زنجیره‌ای در جاده", "description": "افزایش قیمت خودرو"},
+            {"title": "فینال فوتبال اروپا برگزار شد", "description": "خبر مهم"},
+            {"title": "جزئیات یک حادثه تلخ اجتماعی", "description": "هزینه زندگی"},
+        ]
+        for story in examples:
+            self.assertFalse(livelihood_bot.is_livelihood_story(story), story["title"])
 
-    def test_selection_publishes_entire_batch_without_cap(self):
+    def test_score_is_positive_for_accepted_stories(self):
+        story = {"title": "زمان واریز یارانه نقدی اعلام شد", "description": ""}
+        self.assertGreater(livelihood_bot.livelihood_score(story), 0)
+
+    def test_selection_publishes_entire_filtered_batch_without_cap(self):
         first = (10, {"title": "قیمت مرغ در بازار اعلام شد", "description": ""})
-        second = (10, {"title": "فینال فوتبال اروپا", "description": ""})
+        second = (10, {"title": "زمان واریز یارانه اعلام شد", "description": ""})
         batch = [first, second]
         self.assertEqual(
             livelihood_bot.select_livelihood_articles(batch, [], 1),
