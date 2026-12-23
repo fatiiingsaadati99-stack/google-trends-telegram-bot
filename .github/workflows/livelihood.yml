@@ -5,6 +5,7 @@ on:
     paths:
       - "livelihood_bot.py"
       - "bot.py"
+      - "verify_news.py"
       - "tests/**"
       - ".github/workflows/livelihood.yml"
   workflow_dispatch:
@@ -45,7 +46,7 @@ jobs:
 
       # Publishing is reserved for scheduled or deliberate manual runs.
       - name: Run livelihood publisher
-        if: always()
+        if: github.event_name != 'push'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: "@akhbar_e_maishat"
