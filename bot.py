@@ -998,10 +998,32 @@ def _publisher_family(article):
     )
     if any(alias in publisher for alias in state_outlets):
         return "iran_state_media"
-    if publisher:
-        return publisher
+
     host = urlparse(article.get("url", "")).netloc.lower().removeprefix("www.")
-    return host
+    # Google News is an aggregator, not the reporting publisher. Fall back to
+    # its embedded source label rather than counting every Google URL alike.
+    if host and host not in ("news.google.com", "google.com"):
+        return host
+
+    publisher_families = (
+        ("bbc", ("bbc", "بی بی سی")),
+        ("khabaronline", ("خبرآنلاین", "khabar online")),
+        ("euronews", ("euronews",)),
+        ("deutsche_welle", ("deutsche welle", "دویچه وله")),
+        ("radio_farda", ("radio farda", "رادیو فردا")),
+        ("voa", ("voa", "صدای آمریکا")),
+        ("iran_international", ("iran international", "ایران اینترنشنال")),
+        ("reuters", ("reuters", "رویترز")),
+        ("associated_press", ("associated press", "ap news")),
+        ("france24", ("france 24",)),
+        ("aljazeera", ("al jazeera", "الجزیره")),
+        ("varzesh3", ("ورزش سه", "varzesh3")),
+        ("tarafdari", ("طرفداری", "tarafdari")),
+    )
+    for family, aliases in publisher_families:
+        if any(alias in publisher for alias in aliases):
+            return family
+    return publisher or host
 
 
 def _same_reported_event(left, right):
