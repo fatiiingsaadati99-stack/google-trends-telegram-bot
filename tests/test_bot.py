@@ -104,6 +104,24 @@ class StrictEditorialPolicyTests(unittest.TestCase):
         second["publisher"] = "Tasnim"
         self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 1)
 
+    def test_same_publisher_domain_is_not_counted_twice_when_feed_labels_differ(self):
+        first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
+        first["publisher"] = "خبرآنلاین - فوتبال ملی"
+        first["url"] = "https://news.google.com/rss/articles/first"
+        second = article("دولت نرخ بنزین در ایران را افزایش داد", "Iran Economy")
+        second["publisher"] = "خبرآنلاین - اقتصاد"
+        second["url"] = "https://news.google.com/rss/articles/second"
+        self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 1)
+
+    def test_same_direct_domain_is_not_counted_twice(self):
+        first = article("زلزله شدید در چند شهر ترکیه گزارش شد", "World Disasters")
+        first["publisher"] = "خبرگزاری الف"
+        first["url"] = "https://news.example.com/story/1"
+        second = article("گزارش زلزله شدید در چند شهر ترکیه", "World General")
+        second["publisher"] = "خبرگزاری ب"
+        second["url"] = "https://www.news.example.com/story/2"
+        self.assertEqual(len(bot.corroborating_publishers(first, [first, second])), 1)
+
     def test_independent_publisher_confirms_same_story(self):
         first = article("دولت نرخ بنزین را افزایش داد", "Iran Economy")
         first["publisher"] = "IRNA"
