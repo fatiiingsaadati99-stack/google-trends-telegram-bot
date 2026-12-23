@@ -860,7 +860,11 @@ def select_articles_for_run(eligible, history, limit):
 
 
 def select_balanced_articles(eligible, history, limit):
-    """Enforce a rolling mix: at least 80% Iran and 40% Iranian livelihoods."""
+    """Prefer the desired Iran/livelihood mix without withholding eligible stories."""
+    if limit is None:
+        # Unlimited mode: keep every eligible story. The feed order/score remains
+        # intact; editorial mix must never become a hard publication quota.
+        return list(eligible)
     pool = list(eligible)
     chosen = []
     chosen_flags = []
