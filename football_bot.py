@@ -43,7 +43,7 @@ SEARCHES = [
 ]
 
 # No broad general-news feeds are used in this publisher.
-# Scheduled publishing is enabled; up to two fresh posts per run.
+# Scheduled publishing is enabled; publish every eligible, non-duplicate story.
 FOOTBALL_STATE_PATH = ROOT / "data" / "football_published.json"
 
 # Sports publishers are trusted only in this football-specific process.
@@ -106,8 +106,8 @@ FOOTBALL_IMAGE_PRIORITY = tuple(engine.IMAGE_PRIORITY) + (
 # The Iran/livelihood rolling mix is specific to the general-news channel.
 # Football channel selection is ranked by the shared quality score only.
 def select_football_articles(eligible, mix_history, limit):
-    # Publish up to the football workflow batch limit.
-    return list(eligible)[:limit]
+    # No artificial per-run cap for eligible football stories.
+    return list(eligible) if limit is None else list(eligible)[:limit]
 
 
 def main():
@@ -125,7 +125,7 @@ def main():
     engine.score = football_score
     engine.select_articles_for_run = select_football_articles
     engine.IMAGE_PRIORITY = FOOTBALL_IMAGE_PRIORITY
-    engine.MAX_POSTS_PER_RUN = 2
+    engine.MAX_POSTS_PER_RUN = None
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = FOOTBALL_CHANNEL_FOOTER
     if not os.getenv("TELEGRAM_CHAT_ID", "").strip():
         os.environ["TELEGRAM_CHAT_ID"] = FOOTBALL_CHANNEL_ID
