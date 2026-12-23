@@ -26,7 +26,7 @@ class FootballPublisherProfileTests(unittest.TestCase):
         article = {"title": "فینال فوتبال اروپا", "date": None}
         ranked = [(9, article)]
         self.assertEqual(
-            football_bot.select_football_articles(ranked, [], 1),
+            football_bot.select_football_articles(ranked, [], None),
             ranked,
         )
 
