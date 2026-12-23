@@ -17,6 +17,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
+from verify_news import verify_article
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -212,7 +214,7 @@ TEMPORARY_REVIEW_MODE = True
 MIN_PUBLISH_SCORE = 5
 # No artificial per-run post cap; publish every eligible, non-duplicate story.
 MAX_POSTS_PER_RUN = None
-MAX_ARTICLE_AGE = timedelta(hours=12)
+MAX_ARTICLE_AGE = timedelta(hours=24)
 SEEN_RETENTION = timedelta(days=2)
 
 SESSION = requests.Session()
@@ -1301,6 +1303,18 @@ def main():
     editorial_eligible = []
     gate_reasons = Counter()
     for article in unique.values():
+        verified, verification_reason = verify_article(
+            article=article,
+            candidates=candidates,
+            now=current_time,
+            max_age_hours=MAX_ARTICLE_AGE.total_seconds() / 3600,
+            trusted_url=trusted_url,
+            corroborating_publishers=corroborating_publishers,
+            sensitive_terms=REQUIRES_CORROBORATION_TERMS,
+        )
+        if not verified:
+            gate_reasons["verification: " + verification_reason] += 1
+            continue
         passed, reason = passes_editorial_gate(article, candidates)
         if passed:
             editorial_eligible.append(article)
