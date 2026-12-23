@@ -36,6 +36,9 @@ FEEDS = [
     ("Tabnak", "https://www.tabnak.ir/fa/rss/allnews", "Persian News"),
     ("Asr Iran", "https://www.asriran.com/fa/rss/allnews", "Persian News"),
     ("BBC Persian", "https://feeds.bbci.co.uk/persian/rss.xml", "Persian News"),
+    # Persian-language international outlets; use original Persian reporting.
+    ("Euronews Persian", "https://parsi.euronews.com/rss", "International Persian News"),
+    ("Deutsche Welle Persian", "https://rss.dw.com/syndication/feeds/dwworld.per.xml", "International Persian News"),
     # Broaden the reporting pool; no single outlet is treated as the arbiter.
     ("Radio Farda", "https://www.radiofarda.com/api/zrttpol-vomx-tpeoogpi", "Iran Persian Coverage"),
     ("VOA Persian", "https://ir.voanews.com/api/zbtpil-vomx-tpeqiyp", "Iran Persian Coverage"),
@@ -207,8 +210,8 @@ TEMPORARY_REVIEW_MODE = True
 # During the publishing-pattern review, accept a much wider set of fresh stories.
 # Trusted-source validation and duplicate prevention remain active.
 MIN_PUBLISH_SCORE = 5
-# Publish at most one story per scheduled execution to prevent RSS backlog bursts.
-MAX_POSTS_PER_RUN = 1
+# No artificial per-run post cap; publish every eligible, non-duplicate story.
+MAX_POSTS_PER_RUN = None
 MAX_ARTICLE_AGE = timedelta(hours=12)
 SEEN_RETENTION = timedelta(days=2)
 
@@ -795,7 +798,7 @@ def is_livelihood_article(article):
 def select_articles_for_run(eligible, history, limit):
     """Use rolling soft targets: 40% livelihoods, 80% Iran, with no hard news blackout."""
     if TEMPORARY_REVIEW_MODE:
-        if limit <= 0:
+        if limit is not None and limit <= 0:
             return []
         recent_publishers = Counter(
             norm(item.get("publisher", ""))
@@ -815,7 +818,7 @@ def select_articles_for_run(eligible, history, limit):
         chosen = []
         projected_history = list(history[-19:])
 
-        while pool and len(chosen) < limit:
+        while pool and (limit is None or len(chosen) < limit):
             window = projected_history[-19:]
             window_size = min(20, len(window) + 1)
             target_livelihood = int(window_size * 0.40 + 0.999999)
@@ -862,7 +865,7 @@ def select_balanced_articles(eligible, history, limit):
     chosen = []
     chosen_flags = []
 
-    while pool and len(chosen) < limit:
+    while pool and (limit is None or len(chosen) < limit):
         prior = (history[-20:] + chosen_flags)[-20:]
         window_size = min(20, len(prior) + 1)
         # Reserve the slot for the next post first: if the rolling window is
@@ -1325,12 +1328,9 @@ def main():
     )
     # Editorial safeguards remain active; the high-impact keyword gate has been removed.
     mix_history = state.setdefault("mix_history", [])
-    # Drip-feed the eligible queue: one post per scheduled execution.
-    # GitHub Actions runs this workflow every five minutes, preventing a
-    # batch of RSS stories from appearing at the same timestamp.
-    selected = select_articles_for_run(
-        eligible, mix_history, min(len(eligible), MAX_POSTS_PER_RUN)
-    )
+    # Publish the full eligible queue in this execution; no artificial count cap.
+    run_limit = None if MAX_POSTS_PER_RUN is None else min(len(eligible), MAX_POSTS_PER_RUN)
+    selected = select_articles_for_run(eligible, mix_history, run_limit)
     recent_mix = mix_history[-20:]
     mix_total = len(recent_mix)
     iran_total = sum(1 for item in recent_mix if item.get("iran"))
