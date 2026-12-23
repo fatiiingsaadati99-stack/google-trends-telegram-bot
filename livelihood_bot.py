@@ -120,9 +120,9 @@ def main():
     engine.passes_editorial_gate = lambda article, candidates: (is_livelihood_story(article), "livelihood-only topic gate")
     engine.select_articles_for_run = select_livelihood_articles
     engine.MIN_PUBLISH_SCORE = -10_000
-    engine.MAX_POSTS_PER_RUN = 100_000
+    engine.MAX_POSTS_PER_RUN = None
     # No practical publication-age cutoff; duplicate history is still retained.
-    engine.MAX_ARTICLE_AGE = timedelta(days=36_500)
+    engine.MAX_ARTICLE_AGE = timedelta(hours=24)
     os.environ["TELEGRAM_CHAT_ID"] = CHANNEL_ID
     os.environ["TELEGRAM_CHANNEL_FOOTER"] = CHANNEL_FOOTER
     engine.main()
