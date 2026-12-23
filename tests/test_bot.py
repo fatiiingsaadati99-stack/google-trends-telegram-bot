@@ -17,8 +17,10 @@ def article(title, group="World Major News", description=""):
 
 
 class IranMixTests(unittest.TestCase):
-    def test_publisher_limits_each_run_to_one_post(self):
-        self.assertEqual(bot.MAX_POSTS_PER_RUN, 1)
+    def test_publisher_has_no_artificial_per_run_post_cap(self):
+        self.assertIsNone(bot.MAX_POSTS_PER_RUN)
+        items = [(10, article(f"خبر شماره {i}")) for i in range(5)]
+        self.assertEqual(len(bot.select_balanced_articles(items, [], None)), 5)
 
     def test_livelihood_story_is_selected_before_world_news(self):
         history = [{"iran": False, "livelihood": False} for _ in range(5)]
@@ -256,7 +258,7 @@ class EditorialFormatTests(unittest.TestCase):
         )
         self.assertLessEqual(len(caption), 950)
         self.assertIn("<b>گزارش تازه درباره قیمت مواد غذایی</b>", caption)
-        self.assertIn("نبض ترند | @TrendPulseFarsi", caption)
+        self.assertIn("خبر روز | @KHabarooz", caption)
 
     def test_video_and_complete_caption_are_sent_in_one_request(self):
         caption = "<b>تیتر خبر</b>\\n\\nمتن توضیحی خبر"
