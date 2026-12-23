@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "bot.py"
+      - "verify_news.py"
       - "config.json"
       - "tests/**"
       - ".github/workflows/main.yml"
